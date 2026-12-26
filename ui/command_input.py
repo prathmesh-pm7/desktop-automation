@@ -4,7 +4,7 @@ import tkinter as tk
 import config
 from ui.widgets import IconButton
 
-PLACEHOLDER = "Ask anything or run a command…"
+PLACEHOLDER = "Search files or ask anything…"
 MAX_LINES = 4
 
 

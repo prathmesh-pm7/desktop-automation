@@ -52,8 +52,8 @@ class AssistantWindow:
         self.opacity = None
         self.scale = max(1, min(2, root.winfo_fpixels("1i") / 96))
         self.size = tuple(int(n * self.scale) for n in self.size)
-        self.width, self.height = int(54*self.scale), int(54*self.scale)
-        self.button = dock.Glass(root, bg=self.key, highlightthickness=0,
+        self.width, self.height = int(132*self.scale), int(42*self.scale)
+        self.button = dock.Waveform(root, bg=self.key, highlightthickness=0,
                                  cursor="hand2", takefocus=True)
         self.button.bind("<Button-1>", lambda e: self.expand())
         self.button.bind("<Return>", lambda e: self.expand())
@@ -76,6 +76,8 @@ class AssistantWindow:
                 self.chat.add_notice("Could not load local history.")
 
     def _paint_launcher(self, hover=False):
+        if self.expanded:
+            return
         colour = "#55d4ed" if self.kind == "ready" else STATUS[self.kind]
         self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
         if hover and not self.expanded:
@@ -489,14 +491,19 @@ class AssistantWindow:
         if self.expanded:
             return
         self.expanded = True
-        self._frame(1 if dock.motion() else 6)
+        self.button.stop_shimmer()
+        self._frame(0 if dock.motion() else 13)
 
     def _frame(self, step):
-        width = int(self.width + (self.size[0]-self.width)*(1-(1-step/6)**2))
-        if step < 6:
-            self.button.draw(width, self.height, config.ACCENT)
-            self.layout(width, self.height)
-            self.animation = self.root.after(18, self._frame, step+1)
+        if step < 13:
+            # A short vertical beat leads into the horizontal expansion.
+            t = max(0, (step-3)/9)
+            blend = t*t*(3-2*t)
+            width = round(self.width + (self.size[0]-self.width)*blend)
+            height = round(self.height + (max(64, self.bar.winfo_reqheight())-self.height)*blend)
+            self.button.transition(width, height, step, blend)
+            self.layout(width, height)
+            self.animation = self.root.after(20, self._frame, step+1)
             return
         self.animation = None
         self.button.pack_forget()

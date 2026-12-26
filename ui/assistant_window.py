@@ -36,7 +36,7 @@ class AssistantWindow:
         self.current = None           # (message, raw reply, plan)
         self.steps = queue.Queue()    # finished background action steps
         self.busy = False             # True while an action is running
-        self.size = (config.CHAT_WIDTH, config.CHAT_HEIGHT)
+        self.size = (config.CHAT_WIDTH, 490)
         self.kind, self.hovering, self._status_timer = "ready", False, None
 
         root.title("Desktop Assistant")
@@ -52,7 +52,7 @@ class AssistantWindow:
         self.opacity = None
         self.scale = max(1, min(2, root.winfo_fpixels("1i") / 96))
         self.size = tuple(int(n * self.scale) for n in self.size)
-        self.width, self.height = int(126*self.scale), int(48*self.scale)
+        self.width, self.height = int(54*self.scale), int(54*self.scale)
         self.button = dock.Glass(root, bg=self.key, highlightthickness=0,
                                  cursor="hand2", takefocus=True)
         self.button.bind("<Button-1>", lambda e: self.expand())
@@ -80,9 +80,10 @@ class AssistantWindow:
         self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
 
     def _build_panel(self):
-        self.panel = tk.Frame(self.root, bg=config.BG, highlightthickness=1,
-                              highlightbackground=config.BORDER,
-                              highlightcolor=config.BORDER)
+        self.sheet = dock.Glass(self.root, bg=self.key, highlightthickness=0)
+        self.sheet.bind("<Configure>", lambda e: self.sheet.surface(e.width, e.height, False))
+        self.panel = tk.Frame(self.sheet, bg=config.BG)
+        self.panel.pack(fill="both", expand=True, padx=12, pady=12)
         self.bar = dock.Glass(self.root, bg=self.key, highlightthickness=0)
         self.bar.bind("<Configure>", lambda e: self.bar.draw(
             e.width, e.height, "#44bada", bar=True))
@@ -90,9 +91,13 @@ class AssistantWindow:
         row.pack(fill="x", padx=23, pady=11)
         for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat)):
             button = text_button(row, label, command)
-            button.config(padx=9, font=config.FONT_SMALL)
+            button.config(padx=7, font=config.FONT_SMALL, bg=config.BG, fg=config.MUTED)
+            button.bind("<Leave>", lambda e: e.widget.config(bg=config.BG))
             button.pack(side="right", padx=2)
-        dock.emblem(row, 30).pack(side="left", padx=(0, 6))
+        orb = dock.emblem(row, 34)
+        orb.pack(side="left", padx=(0, 6))
+        orb.configure(cursor="hand2")
+        orb.bind("<Button-1>", lambda e: self.toggle_chat())
         self.input = CommandInput(row, self.handle_message)
         self.input.pack(fill="x", expand=True)
         self.input.bind("<Configure>", lambda e: self.resize_bar())
@@ -130,7 +135,7 @@ class AssistantWindow:
     def _build_header(self):
         header = tk.Frame(self.panel, bg=config.BG)
         header.pack(side="top", fill="x")
-        logo = dock.emblem(header, 40)
+        logo = dock.emblem(header, 32)
         logo.pack(side="left", padx=(14, 8), pady=12)
 
         text_button(header, "Exit", self.quit).pack(side="right", padx=10)
@@ -147,7 +152,7 @@ class AssistantWindow:
         self.link.pack(side="right", padx=7)
         names = tk.Frame(header, bg=config.BG)
         names.pack(side="left", fill="x", expand=True)
-        title = tk.Label(names, text="O R B I T   /   01", bg=config.BG, fg=config.TEXT,
+        title = tk.Label(names, text="Orbit", bg=config.BG, fg=config.TEXT,
                          font=config.FONT_BOLD, anchor="w", pady=0)
         title.pack(fill="x")
         self.status = tk.Label(names, bg=config.BG, fg=config.MUTED, pady=0,
@@ -155,7 +160,7 @@ class AssistantWindow:
         self.status.pack(fill="x")
         for widget in (header, logo, names, title, self.status):
             self._make_draggable(widget)
-        dock.divider(self.panel)
+
 
     def _build_approval_card(self):
         """Question with Run and Cancel buttons; packed only when needed."""
@@ -460,7 +465,7 @@ class AssistantWindow:
     def layout(self, width, height):
         # Windows blends the entire window, including the type. Increase
         # contrast for longer reading and keep approval details legible.
-        alpha = .91 if self.panel.winfo_manager() else (.82 if self.expanded else .76)
+        alpha = .91 if self.sheet.winfo_manager() else (.82 if self.expanded else .76)
         if self.opacity != alpha:
             try:
                 self.root.attributes("-alpha", alpha)
@@ -473,7 +478,7 @@ class AssistantWindow:
         self._place(width, height, (left+right-width)//2, bottom-height-12)
 
     def resize_bar(self):
-        if self.expanded and not self.panel.winfo_manager() and self.animation is None:
+        if self.expanded and not self.sheet.winfo_manager() and self.animation is None:
             self.layout(self.size[0], max(64, self.bar.winfo_reqheight()))
 
     def expand(self):
@@ -499,12 +504,12 @@ class AssistantWindow:
         self.input.focus()
 
     def show_chat(self):
-        self.panel.pack(fill="both", expand=True, padx=5, pady=(0, 5))
+        self.sheet.pack(fill="both", expand=True, padx=3, pady=(0, 7))
         self.layout(*self.size)
 
     def toggle_chat(self):
-        if self.panel.winfo_manager():
-            self.panel.pack_forget()
+        if self.sheet.winfo_manager():
+            self.sheet.pack_forget()
             self.resize_bar()
         else:
             self.show_chat()
@@ -515,7 +520,7 @@ class AssistantWindow:
             self.root.after_cancel(self.animation)
             self.animation = None
         self.expanded = False
-        self.panel.pack_forget()
+        self.sheet.pack_forget()
         self.bar.pack_forget()
         self._paint_launcher()
         self.button.pack(fill="both", expand=True)

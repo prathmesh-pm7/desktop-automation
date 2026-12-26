@@ -4,7 +4,7 @@ A lightweight, floating Windows desktop productivity assistant. Type commands in
 
 ## Features
 
-- Always-on-top, bottom-center glass pill with a command bar, expandable chat and a `Ctrl+Alt+J` expand/collapse shortcut.
+- Always-on-top, bottom-center floating orb with a command bar, expandable chat and a `Ctrl+Alt+J` expand/collapse shortcut.
 - Offline text commands: time, system information, help, allowlisted apps and HTTP/HTTPS websites.
 - Optional Groq-powered conversation and structured multi-action plans. Network and filesystem work run in background threads.
 - Launch Notepad, Calculator, Paint, File Explorer and VS Code, or open a locally configured project.
@@ -49,12 +49,12 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Using the launcher
 
-Click the illuminated central ring or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
+Click the multicolour orb or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
 another command (up to five actions). Chat toggles the panel above the bar.
 Tab moves between controls, Space activates buttons, Escape or Hide returns
-to the pill and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
-pill clickable. The primary Windows work area sets the bottom edge. Tk uses
-a transparent colour key around the segmented rings and between panels. Window opacity increases from 76% at rest to 82% for typing and 91% for chat where available, with solid
+to the orb and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
+orb clickable. The primary Windows work area sets the bottom edge. Tk uses
+a transparent colour key around the orb and between panels. Window opacity increases from 76% at rest to 82% for typing and 91% for chat where available, with solid
 fallbacks. There is no acrylic blur or idle animation.
 
 Optional environment settings (restart after changes)

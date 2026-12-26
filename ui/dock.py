@@ -24,83 +24,79 @@ def motion():
                 0x1042, 0, ctypes.byref(enabled), 0) and enabled.value)
 
 
+def orb_image(widget, size):
+    """Rasterize once per size and Tk interpreter, leaving corners clear."""
+    from math import exp, sin, sqrt
+    root = widget.winfo_toplevel()
+    if not hasattr(root, "_orbs"):
+        root._orbs = {}
+    if size in root._orbs:
+        return root._orbs[size]
+    image = tk.PhotoImage(master=root, width=size, height=size)
+    radius = size / 2
+    for j in range(size):
+        y = (j+.5)/radius - 1
+        start = round(radius*(1-sqrt(1-y*y)))
+        row = []
+        for i in range(start, size-start):
+            x = (i+.5)/radius - 1
+            r = sqrt(x*x+y*y)
+            # Two crossing ribbons under a luminous, cool glass rim.
+            wave = .39*sin(3*x+.65)
+            blue = exp(-13*(y-wave)**2 - 1.4*(x+.38)**2)
+            rose = exp(-10*(y+.36*sin(3*x-.7))**2 - 1.8*(x-.5)**2)
+            shine = exp(-60*(y-wave)**2 - 5*(x+.17)**2)
+            rim = exp(-170*(r-.94)**2)
+            rgb = (32+184*rose+78*shine+rim*(90+60*x),
+                   24+175*blue+65*shine+rim*(120-70*x),
+                   98+112*blue+99*rose+65*shine+140*rim)
+            row.append("#%02x%02x%02x" % tuple(min(255, int(v)) for v in rgb))
+        if row:
+            image.put("{"+" ".join(row)+"}", to=(start, j))
+    root._orbs[size] = image
+    return image
+
+
 class Glass(tk.Canvas):
-    def draw(self, width, height, colour, *, bar=False):
+    def surface(self, width, height, bar):
         self.delete("all")
-        x, y = width / 2, height / 2
-        if not bar:
-            # Leave gaps between the hub and fins in the window colour key.
-            r = height * .46
-            for side in (-1, 1):
-                a, b = x + side*(r+3), x + side*(x-2)
-                self.create_polygon(a, y-8, b-side*8, y-8, b, y,
-                                    b-side*8, y+8, a, y+8, a+side*2, y,
-                                    fill="#062536", outline="#226480")
-                self.create_line(a, y-8, b-side*8, y-8, b, y, fill=colour)
-                self.create_line(a+side*6, y, b-side*9, y, fill="#92f5ff", width=2)
-                for i in range(3):
-                    u = a+side*(5+i*5)
-                    self.create_line(u, y+5, u+side*2, y+3, fill=colour)
-            reactor(self, x, y, r, colour)
-            return
-        # Connected bevels with a fine cyan outer rim and interrupted rails.
-        for inset, shade in ((1, colour), (2, "#143e53"), (4, config.BG)):
+        radius = min(32 if bar else 25, height/2, width/2)
+        for inset, colour in ((1, "#9481ff" if bar else "#454964"),
+                              (2, "#30305b"), (3, config.BG)):
             a, b, c = inset, width-inset, height-inset
-            k = 18
-            self.create_polygon(a+k, a, b-k, a, b, a+k, b, c-k,
-                                b-k, c, a+k, c, a, c-k, a, a+k, fill=shade)
-        for side in (-1, 1):
-            self.create_line(x+side*27, 2, x+side*95, 2, fill="#b2ffff", width=2)
-            for i in range(4):
-                u = x+side*(102+i*6)
-                self.create_line(u, 4, u+side*3, 1, fill="#78e8ff", width=2)
-        self.create_line(x-34, height-2, x+34, height-2, fill="#42bfff", width=2)
-
-
-def reactor(canvas, x, y, radius, accent=config.ACCENT):
-    """Concentric light rings with a readable silhouette at small sizes."""
-    from math import cos, sin, tau
-
-    def box(scale):
-        d = radius*scale
-        return x-d, y-d, x+d, y+d
-
-    canvas.create_oval(*box(.82), fill="#031923", outline="#226184")
-    for scale, count, gap, shade, weight in (
-        (.96, 3, 14, accent, .065), (.71, 6, 9, "#3297bc", .075),
-        (.53, 3, 12, "#abffff", .06)):
-        for i in range(count):
-            canvas.create_arc(*box(scale), start=90+i*360/count+gap/2,
-                              extent=360/count-gap, style=tk.ARC, outline=shade,
-                              width=max(1, round(radius*weight)))
-    if radius >= 20:
+            r = radius
+            self.create_polygon(a, r, a, a, r, a, b-r, a, b, a, b, r,
+                                b, c-r, b, c, b-r, c, r, c, a, c, a, c-r,
+                                smooth=True, splinesteps=20, fill=colour)
+        if not bar:
+            self.create_line(width/2-17, 7, width/2+17, 7, fill="#73768e",
+                             width=3, capstyle="round")
+            return
+        stops = [(85,231,255), (69,141,255), (165,110,255), (255,134,194)]
         for i in range(36):
-            angle = i*tau/36
-            u, v = radius*cos(angle), radius*sin(angle)
-            canvas.create_line(x+.83*u, y+.83*v, x+.89*u, y+.89*v,
-                               fill="#70d9f3" if i % 3 else "#ffffff")
-    for scale, ink in ((.42, "#08577a"), (.34, "#139ace"),
-                       (.26, "#59edff"), (.18, "#f0ffff")):
-        canvas.create_oval(*box(scale), fill=ink, outline="")
+            k, part = divmod(i, 12)
+            rgb = tuple(round(a+(b-a)*part/12) for a, b in zip(stops[k], stops[k+1]))
+            step = (width-2*radius)/36
+            x = radius+i*step
+            self.create_line(x, height-2, x+step+1, height-2,
+                             width=2, fill="#%02x%02x%02x" % rgb)
 
-
-def divider(parent):
-    rail = tk.Canvas(parent, height=7, bg=config.BG, highlightthickness=0)
-    rail.pack(fill="x")
-
-    def paint(event):
-        rail.delete("all")
-        w = event.width
-        rail.create_line(0, 3, w, 3, fill="#1f4c62")
-        for i in range(8):
-            x = 14 + 6*i
-            rail.create_line(x, 6, x+3, 1, fill="#56dbef" if i < 3 else "#27627c", width=2)
-        rail.create_line(w-84, 3, w-14, 3, fill="#59bddc")
-
-    rail.bind("<Configure>", paint)
+    def draw(self, width, height, colour, *, bar=False):
+        if bar or width > height:
+            self.surface(width, height, True)
+            if bar:
+                return
+        else:
+            self.delete("all")
+        size = int(height)-6
+        self.image = orb_image(self, size)
+        self.create_image(width/2, height/2, image=self.image)
+        if colour != "#55d4ed":
+            self.create_oval(width/2-size/2, 3, width/2+size/2, height-3,
+                             outline=colour, width=2)
 
 
 def emblem(parent, size):
     canvas = tk.Canvas(parent, width=size, height=size, bg=config.BG, highlightthickness=0)
-    reactor(canvas, size/2, size/2, size*.46)
+    canvas.create_image(size/2, size/2, image=orb_image(canvas, size))
     return canvas

@@ -44,6 +44,8 @@ class LauncherTests(unittest.TestCase):
                 self.assertAlmostEqual(root.attributes("-alpha"), .76, delta=.01)
                 self.assertTrue(root.attributes("-transparentcolor"))
                 self.assertFalse(w.button.find_overlapping(0, 0, 1, 1))
+                self.assertTrue(w.button.image.transparency_get(0, 0))
+                self.assertFalse(w.button.image.transparency_get(20, 20))
                 w.button.event_generate("<Button-1>", x=w.width//2, y=w.height//2)
                 wait(lambda: w.input.entry.winfo_ismapped())
                 self.assertFalse(w.panel.winfo_ismapped())

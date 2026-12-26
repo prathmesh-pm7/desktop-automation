@@ -1,9 +1,15 @@
 """All adjustable settings live here, so the UI code has no magic numbers."""
 import json
 import os
+import sys
 from pathlib import Path
 
 APP_FOLDER = Path(__file__).resolve().parent
+# Optional application-local SDK installation.
+_packages = APP_FOLDER / ".runtime-packages"
+if _packages.is_dir():
+    sys.path.insert(0, str(_packages))
+
 # Read .env without exporting secrets to subprocesses.
 try:
     from dotenv import dotenv_values
@@ -82,10 +88,10 @@ SCREEN_MARGIN = 20
 TASKBAR_SPACE = 60
 
 # Colours (dark theme). A light theme would only need to change these.
-BG = "#0b1521"          # window
-SURFACE = "#122435"     # input, cards, your messages
-HOVER = "#1b3549"
-BORDER = "#25445c"
+BG = "#080f1c"          # window
+SURFACE = "#101f36"     # input, cards, your messages
+HOVER = "#172e49"
+BORDER = "#234668"
 TEXT = "#ececef"
 MUTED = "#a1b8cb"
 ACCENT = "#65e3f5"      # cyan, used sparingly

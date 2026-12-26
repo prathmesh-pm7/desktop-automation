@@ -18,6 +18,8 @@ def bounds(root):
 def motion():
     if config.REDUCED_MOTION:
         return False
+    if "--motion" in sys.argv[1:]:
+        return True
     enabled = wintypes.BOOL()
     return (sys.platform == "win32" and
             ctypes.windll.user32.SystemParametersInfoW(

@@ -46,7 +46,8 @@ class LauncherTests(unittest.TestCase):
                 self.assertFalse(w.button.find_overlapping(0, 0, 1, 1))
                 self.assertTrue(w.button.image.transparency_get(0, 0))
                 self.assertFalse(w.button.image.transparency_get(20, 20))
-                with patch("ui.dock.motion", return_value=True):
+                with patch.object(sys, "argv", ["main.py", "--motion"]), patch.object(
+                        main.config, "REDUCED_MOTION", False):
                     w.button.shimmer()
                     first = w.button.coords("light")
                     self.assertTrue(first)

@@ -1,0 +1,102 @@
+"""All adjustable settings live here, so the UI code has no magic numbers."""
+import json
+import os
+from pathlib import Path
+
+APP_FOLDER = Path(__file__).resolve().parent
+# Read .env without exporting secrets to subprocesses.
+try:
+    from dotenv import dotenv_values
+    _dotenv = dotenv_values(APP_FOLDER / ".env", interpolate=False)
+except ImportError:
+    _dotenv = {}
+
+
+def setting(name, default=""):
+    return os.getenv(name) or _dotenv.get(name) or default
+
+
+def _projects():
+    path = APP_FOLDER / "settings.local.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not all(
+                isinstance(k, str) and k.strip() and isinstance(v, str)
+                for k, v in data.items()):
+            raise ValueError("expected a mapping of project names to paths")
+        return {k.strip().casefold(): os.path.expandvars(v) for k, v in data.items()}
+    except (OSError, ValueError) as exc:
+        raise ValueError("Check settings.local.json: expected valid project name/path pairs.") from exc
+
+# AI settings (GROQ_MODEL in .env overrides the model)
+MODEL = setting("GROQ_MODEL", "openai/gpt-oss-120b")
+# Extra options that only the gpt-oss models understand
+MODEL_OPTIONS = ({"reasoning_effort": "low", "include_reasoning": False}
+                 if MODEL.startswith("openai/gpt-oss") else {})
+TIMEOUT_SECONDS = 30
+MAX_RETRIES = 2
+MAX_REPLY_TOKENS = 1024
+HISTORY_EXCHANGES = 5
+MAX_ACTIONS = 5
+APPROVAL_PAUSE_MS = 600
+
+# Apps the assistant may open. Each has the places to look, in order.
+APPS = {
+    "notepad": [r"%SystemRoot%\System32\notepad.exe"],
+    "calculator": [r"%SystemRoot%\System32\calc.exe"],
+    "paint": [r"%SystemRoot%\System32\mspaint.exe",
+              r"%LOCALAPPDATA%\Microsoft\WindowsApps\mspaint.exe"],
+    "file explorer": [r"%SystemRoot%\explorer.exe"],
+    "vs code": [r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe",
+                r"%ProgramFiles%\Microsoft VS Code\Code.exe"],
+}
+
+# Project folders that can be opened in VS Code.
+PROJECTS = _projects()
+
+# Paths must be explicitly opted in; no machine-specific defaults.
+ROOT = setting("ASSISTANT_ROOT")
+APPROVED_FOLDERS = [os.path.expandvars(ROOT)] if ROOT else []
+# Only these file types may be opened: documents and media, no programs.
+OPENABLE = {".txt", ".md", ".pdf", ".docx", ".xlsx", ".pptx", ".csv", ".png",
+            ".jpg", ".jpeg", ".gif", ".mp3", ".mp4", ".wav"}
+SKIP_FOLDERS = {".git", "node_modules", "venv", ".venv", "__pycache__"}
+MAX_RESULTS = 50
+
+# Global shortcut (Windows codes). Ctrl+Alt+Space by default.
+MOD_ALT = 0x0001
+MOD_CONTROL = 0x0002
+HOTKEY_MODIFIERS = MOD_CONTROL | MOD_ALT
+HOTKEY_KEY = 0x20  # Space bar
+HOTKEY_LABEL = "Ctrl+Alt+Space"
+POLL_MS = 100      # how often the UI checks for a hotkey press
+
+# Sizes in pixels
+BUTTON_SIZE = 56                 # the floating launcher
+CHAT_WIDTH, CHAT_HEIGHT = 400, 560
+MIN_WIDTH, MIN_HEIGHT = 380, 500
+MAX_WIDTH = 640
+SCREEN_MARGIN = 20
+TASKBAR_SPACE = 60
+
+# Colours (dark theme). A light theme would only need to change these.
+BG = "#16171a"          # window
+SURFACE = "#1f2025"     # input, cards, your messages
+HOVER = "#2a2b32"
+BORDER = "#31333b"
+TEXT = "#ececef"
+MUTED = "#8b8e98"
+ACCENT = "#9d8cff"      # soft violet, used sparingly
+ACCENT_HOVER = "#b0a2ff"
+SUCCESS = "#6fcf97"
+WARNING = "#e6b566"
+ERROR = "#e5737a"
+
+# Fonts
+FONT = ("Segoe UI", 10)
+FONT_SMALL = ("Segoe UI", 9)
+FONT_BOLD = ("Segoe UI Semibold", 10)
+FONT_TITLE = ("Segoe UI Semibold", 14)
+FONT_CODE = ("Consolas", 9)

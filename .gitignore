@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+settings.local.json
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+logs/
+*.db
+*.sqlite*

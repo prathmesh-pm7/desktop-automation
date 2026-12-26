@@ -78,6 +78,8 @@ class AssistantWindow:
     def _paint_launcher(self, hover=False):
         colour = "#55d4ed" if self.kind == "ready" else STATUS[self.kind]
         self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
+        if hover and not self.expanded:
+            self.button.shimmer()
 
     def _build_panel(self):
         self.sheet = dock.Glass(self.root, bg=self.key, highlightthickness=0)
@@ -94,7 +96,7 @@ class AssistantWindow:
             button.config(padx=7, font=config.FONT_SMALL, bg=config.BG, fg=config.MUTED)
             button.bind("<Leave>", lambda e: e.widget.config(bg=config.BG))
             button.pack(side="right", padx=2)
-        orb = dock.emblem(row, 34)
+        self.input_orb = orb = dock.emblem(row, 34)
         orb.pack(side="left", padx=(0, 6))
         orb.configure(cursor="hand2")
         orb.bind("<Button-1>", lambda e: self.toggle_chat())
@@ -268,6 +270,8 @@ class AssistantWindow:
         if self._status_timer:
             self.root.after_cancel(self._status_timer)
             self._status_timer = None
+        if kind == "busy" and self.kind != "busy" and self.expanded:
+            self.input_orb.shimmer()
         self.kind = kind
         self.status.config(text="\u25cf  " + text, fg=STATUS[kind]
                            if kind != "ready" else config.MUTED)

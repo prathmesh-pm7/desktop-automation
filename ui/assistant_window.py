@@ -49,13 +49,10 @@ class AssistantWindow:
         except tk.TclError:
             self.key = config.BG
             root.configure(bg=self.key)
-        try:
-            root.attributes("-alpha", .96)
-        except tk.TclError:
-            pass
+        self.opacity = None
         self.scale = max(1, min(2, root.winfo_fpixels("1i") / 96))
         self.size = tuple(int(n * self.scale) for n in self.size)
-        self.width, self.height = int(104*self.scale), int(36*self.scale)
+        self.width, self.height = int(126*self.scale), int(48*self.scale)
         self.button = dock.Glass(root, bg=self.key, highlightthickness=0,
                                  cursor="hand2", takefocus=True)
         self.button.bind("<Button-1>", lambda e: self.expand())
@@ -79,7 +76,7 @@ class AssistantWindow:
                 self.chat.add_notice("Could not load local history.")
 
     def _paint_launcher(self, hover=False):
-        colour = "#447c9c" if self.kind == "ready" else STATUS[self.kind]
+        colour = "#55d4ed" if self.kind == "ready" else STATUS[self.kind]
         self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
 
     def _build_panel(self):
@@ -88,7 +85,7 @@ class AssistantWindow:
                               highlightcolor=config.BORDER)
         self.bar = dock.Glass(self.root, bg=self.key, highlightthickness=0)
         self.bar.bind("<Configure>", lambda e: self.bar.draw(
-            e.width, e.height, "#397c98", bar=True))
+            e.width, e.height, "#44bada", bar=True))
         row = tk.Frame(self.bar, bg=config.BG)
         row.pack(fill="x", padx=23, pady=11)
         for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat)):
@@ -133,7 +130,7 @@ class AssistantWindow:
     def _build_header(self):
         header = tk.Frame(self.panel, bg=config.BG)
         header.pack(side="top", fill="x")
-        logo = dock.emblem(header, 34)
+        logo = dock.emblem(header, 40)
         logo.pack(side="left", padx=(14, 8), pady=12)
 
         text_button(header, "Exit", self.quit).pack(side="right", padx=10)
@@ -150,7 +147,7 @@ class AssistantWindow:
         self.link.pack(side="right", padx=7)
         names = tk.Frame(header, bg=config.BG)
         names.pack(side="left", fill="x", expand=True)
-        title = tk.Label(names, text="O R B I T", bg=config.BG, fg=config.TEXT,
+        title = tk.Label(names, text="O R B I T   /   01", bg=config.BG, fg=config.TEXT,
                          font=config.FONT_BOLD, anchor="w", pady=0)
         title.pack(fill="x")
         self.status = tk.Label(names, bg=config.BG, fg=config.MUTED, pady=0,
@@ -158,7 +155,7 @@ class AssistantWindow:
         self.status.pack(fill="x")
         for widget in (header, logo, names, title, self.status):
             self._make_draggable(widget)
-        tk.Frame(self.panel, bg=config.BORDER, height=1).pack(side="top", fill="x")
+        dock.divider(self.panel)
 
     def _build_approval_card(self):
         """Question with Run and Cancel buttons; packed only when needed."""
@@ -461,6 +458,15 @@ class AssistantWindow:
         self.set_status("Shortcut unavailable", "error")
 
     def layout(self, width, height):
+        # Windows blends the entire window, including the type. Increase
+        # contrast for longer reading and keep approval details legible.
+        alpha = .91 if self.panel.winfo_manager() else (.82 if self.expanded else .76)
+        if self.opacity != alpha:
+            try:
+                self.root.attributes("-alpha", alpha)
+            except tk.TclError:
+                pass
+            self.opacity = alpha
         left, top, right, bottom = dock.bounds(self.root)
         width = min(int(width), right-left-8)
         height = min(int(height), bottom-top-16)
@@ -493,7 +499,7 @@ class AssistantWindow:
         self.input.focus()
 
     def show_chat(self):
-        self.panel.pack(fill="both", expand=True)
+        self.panel.pack(fill="both", expand=True, padx=5, pady=(0, 5))
         self.layout(*self.size)
 
     def toggle_chat(self):

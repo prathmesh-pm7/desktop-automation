@@ -58,6 +58,57 @@ def orb_image(widget, size):
 
 
 class Glass(tk.Canvas):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.timer = None
+        self.bind("<Map>", lambda e: self.shimmer())
+        self.bind("<Unmap>", lambda e: self.stop_shimmer())
+
+    def stop_shimmer(self):
+        if self.timer is not None:
+            self.after_cancel(self.timer)
+            self.timer = None
+        self.delete("light")
+
+    def shimmer(self):
+        """One short sweep per interaction. Never stack timers."""
+        self.stop_shimmer()
+        if self.winfo_ismapped() and self.find_withtag("orb") and motion():
+            self._sweep(0)
+
+    def _sweep(self, frame):
+        from math import cos, sin, tau
+        self.timer = None
+        self.delete("light")
+        bounds = self.bbox("orb")
+        if not bounds or frame >= 32 or not self.winfo_ismapped():
+            return
+        left, top, right, bottom = bounds
+        x, y = (left+right)/2, (top+bottom)/2
+        radius = (right-left)/2
+        phase = tau*frame/32
+        swell = sin(phase/2)**2
+        # Three refracted waves converge at opposite edges of the sphere.
+        for i, shade in enumerate(("#76ffff", "#ffacee", "#f3ffff")):
+            path = []
+            for j in range(21):
+                u = (j-10)/10
+                wave = sin(3.5*u + phase + i*1.65)
+                path.extend((x+radius*.96*u,
+                             y+radius*(1-u*u)*(.12+.38*swell)*wave))
+            self.create_line(*path, fill=shade, smooth=True, splinesteps=4,
+                             width=max(1, radius*.055*swell), tags="light")
+        for i, shade in enumerate(("#8efbff", "#ffb8ef")):
+            angle = phase+i*tau/2
+            r = radius*(.85+.1*swell)
+            self.create_arc(x-r, y-r, x+r, y+r, start=angle*360/tau,
+                            extent=20+60*swell, style=tk.ARC, width=2,
+                            outline=shade, tags="light")
+            px, py = x+r*cos(angle), y-r*sin(angle)
+            self.create_oval(px-1.5, py-1.5, px+1.5, py+1.5, fill="white",
+                             outline="", tags="light")
+        self.timer = self.after(34, self._sweep, frame+1)
+
     def surface(self, width, height, bar):
         self.delete("all")
         radius = min(32 if bar else 25, height/2, width/2)
@@ -82,6 +133,7 @@ class Glass(tk.Canvas):
                              width=2, fill="#%02x%02x%02x" % rgb)
 
     def draw(self, width, height, colour, *, bar=False):
+        self.stop_shimmer()
         if bar or width > height:
             self.surface(width, height, True)
             if bar:
@@ -90,13 +142,14 @@ class Glass(tk.Canvas):
             self.delete("all")
         size = int(height)-6
         self.image = orb_image(self, size)
-        self.create_image(width/2, height/2, image=self.image)
+        self.create_image(width/2, height/2, image=self.image, tags="orb")
         if colour != "#55d4ed":
             self.create_oval(width/2-size/2, 3, width/2+size/2, height-3,
                              outline=colour, width=2)
 
 
 def emblem(parent, size):
-    canvas = tk.Canvas(parent, width=size, height=size, bg=config.BG, highlightthickness=0)
-    canvas.create_image(size/2, size/2, image=orb_image(canvas, size))
+    canvas = Glass(parent, width=size, height=size, bg=config.BG, highlightthickness=0)
+    canvas.create_image(size/2, size/2, image=orb_image(canvas, size), tags="orb")
+    canvas.bind("<Enter>", lambda e: canvas.shimmer())
     return canvas

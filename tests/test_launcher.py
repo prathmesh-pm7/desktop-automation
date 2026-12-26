@@ -46,6 +46,16 @@ class LauncherTests(unittest.TestCase):
                 self.assertFalse(w.button.find_overlapping(0, 0, 1, 1))
                 self.assertTrue(w.button.image.transparency_get(0, 0))
                 self.assertFalse(w.button.image.transparency_get(20, 20))
+                with patch("ui.dock.motion", return_value=True):
+                    w.button.shimmer()
+                    first = w.button.coords("light")
+                    self.assertTrue(first)
+                    wait(lambda: w.button.coords("light") != first)
+                    wait(lambda: w.button.timer is None)
+                    self.assertFalse(w.button.find_withtag("light"))
+                with patch.object(main.config, "REDUCED_MOTION", True):
+                    w.button.shimmer()
+                    self.assertIsNone(w.button.timer)
                 w.button.event_generate("<Button-1>", x=w.width//2, y=w.height//2)
                 wait(lambda: w.input.entry.winfo_ismapped())
                 self.assertFalse(w.panel.winfo_ismapped())

@@ -9,7 +9,8 @@ class AIError(Exception):
 
 
 class GroqClient:
-    def __init__(self):
+    def __init__(self, session_key=None):
+        self._session_key = session_key
         self._client = None  # created on first use
 
     def ask(self, messages, response_format):
@@ -20,13 +21,14 @@ class GroqClient:
             raise AIError("The groq package is not installed. "
                           "Run: pip install -r requirements.txt")
 
-        api_key = config.setting("GROQ_API_KEY")
+        api_key = self._session_key or config.setting("GROQ_API_KEY")
         if not api_key:
-            raise AIError("No API key found. Add GROQ_API_KEY to the .env file "
-                          "and restart me.")
+            raise AIError("No API key found. Click Connect Groq "
+                          "in the chat header.")
         try:
             if self._client is None:
                 self._client = groq.Groq(api_key=api_key,
+                                         base_url="https://api.groq.com",
                                          timeout=config.TIMEOUT_SECONDS,
                                          max_retries=config.MAX_RETRIES)
             response = self._client.chat.completions.create(

@@ -25,6 +25,20 @@ py -m venv .venv
 
 If the Python launcher is unavailable, substitute `python` for `py` when creating the virtual environment. The basic built-in commands work without Groq or the optional packages; use `python main.py` if Python/Tkinter are already installed.
 
+### Connect Groq
+
+Open Chat → Connect Groq. Test the configured key, enter a masked session key,
+or choose your existing .env using Select .env. Only GROQ_API_KEY is used
+from the selected file. Test connection sends a fixed test prompt and action
+schema to Groq. This can consume API quota. A valid reply with no actions
+turns the indicator green. The indicator reflects the last request, with no
+background polling. Session keys are discarded at exit. To persist settings,
+configure the .env beside main.py yourself. Never paste credentials into chat.
+
+The Windows side-by-side build can use app-local dependencies. From its folder
+run `python -m pip install --target .runtime-packages -r requirements.txt`
+for a fresh install. Keep this directory private and out of version control.
+
 ### Optional AI and file settings
 
 Copy `.env.example` to `.env` and edit it locally. Never commit this file. Add a Groq API key only if you want natural-language requests beyond the built-in commands; `GROQ_MODEL` selects the model your account supports.

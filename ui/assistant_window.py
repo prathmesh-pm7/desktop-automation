@@ -12,7 +12,7 @@ from ai.prompt_manager import Conversation
 from ai.offline import offline_plan
 from automation import files
 from core.assistant import Plan
-from ui import icons, dock
+from ui import dock, icons, connection
 from ui.chat_view import ChatView
 from ui.command_input import CommandInput
 from ui.widgets import IconButton, text_button
@@ -95,8 +95,7 @@ class AssistantWindow:
             button = text_button(row, label, command)
             button.config(padx=9, font=config.FONT_SMALL)
             button.pack(side="right", padx=2)
-        tk.Label(row, text="✦", fg=config.ACCENT, bg=config.BG,
-                 font=("Segoe UI Symbol", 15)).pack(side="left", padx=(1, 6))
+        dock.emblem(row, 30).pack(side="left", padx=(0, 6))
         self.input = CommandInput(row, self.handle_message)
         self.input.pack(fill="x", expand=True)
         self.input.bind("<Configure>", lambda e: self.resize_bar())
@@ -134,8 +133,7 @@ class AssistantWindow:
     def _build_header(self):
         header = tk.Frame(self.panel, bg=config.BG)
         header.pack(side="top", fill="x")
-        logo = tk.Label(header, bg=config.BG, bd=0,
-                        image=icons.icon("mark", 26, config.ACCENT, config.BG))
+        logo = dock.emblem(header, 34)
         logo.pack(side="left", padx=(14, 8), pady=12)
 
         text_button(header, "Exit", self.quit).pack(side="right", padx=10)
@@ -147,9 +145,12 @@ class AssistantWindow:
             if name == "new":
                 self.new_button = button
 
+        self.link = text_button(header, "Connect Groq", lambda: connection.connect(self))
+        self.link.config(font=config.FONT_SMALL, fg=config.ACCENT, padx=9)
+        self.link.pack(side="right", padx=7)
         names = tk.Frame(header, bg=config.BG)
         names.pack(side="left", fill="x", expand=True)
-        title = tk.Label(names, text="Assistant", bg=config.BG, fg=config.TEXT,
+        title = tk.Label(names, text="O R B I T", bg=config.BG, fg=config.TEXT,
                          font=config.FONT_BOLD, anchor="w", pady=0)
         title.pack(fill="x")
         self.status = tk.Label(names, bg=config.BG, fg=config.MUTED, pady=0,
@@ -328,7 +329,7 @@ class AssistantWindow:
                 raw = offline_plan(message)
             replies.put((message, raw, Plan(raw), None))
         except (AIError, PlanError) as error:
-            replies.put((message, None, None, str(error)))
+            replies.put((message, None, None, error))
         except Exception:
             replies.put((message, None, None, "Could not prepare this request."))
 
@@ -342,8 +343,12 @@ class AssistantWindow:
         message, raw, plan, error = self.replies.get()
         self.progress.pack_forget()
         if error:
-            self._finish(error)
+            if isinstance(error, AIError):
+                self.link.config(text="Connect Groq", fg=config.WARNING)
+            self._finish(str(error))
             return
+        if raw and (message[:3].lower() == "ai:" or offline_plan(message) is None):
+            self.link.config(text="Groq online", fg=config.SUCCESS)
         if plan.reply:
             self.chat.add_message("Assistant", plan.reply)
         self.current = (message, raw, plan)

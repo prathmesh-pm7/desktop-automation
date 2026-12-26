@@ -3,7 +3,7 @@ import re
 import tkinter as tk
 
 import config
-from ui import icons
+from ui import icons, dock
 
 INLINE = re.compile(r"(\*\*[^*\n]+\*\*|`[^`\n]+`)")
 
@@ -19,6 +19,7 @@ class ChatView(tk.Frame):
         self.text.pack(side="left", fill="both", expand=True)
         # A thin position marker instead of the bulky Windows scrollbar.
         self.marker = tk.Frame(self, bg=config.BORDER, width=3)
+        self.hero = dock.emblem(self, 94)
         self._tags()
         self.clear()
 
@@ -27,7 +28,7 @@ class ChatView(tk.Frame):
         tag("you", background=config.SURFACE, lmargin1=56, lmargin2=56,
             lmargincolor=config.BG, rmargin=2, rmargincolor=config.BG,
             spacing1=8, spacing3=8)
-        tag("who", foreground=config.MUTED, font=config.FONT_SMALL, spacing3=3)
+        tag("who", foreground=config.ACCENT, font=config.FONT_SMALL, spacing3=3)
         tag("body", spacing3=2)
         tag("bold", font=config.FONT_BOLD)
         tag("inline", font=config.FONT_CODE, background=config.SURFACE)
@@ -37,14 +38,15 @@ class ChatView(tk.Frame):
         tag("notice", foreground=config.MUTED, font=config.FONT_SMALL,
             lmargin2=14, spacing3=2)
         tag("gap", font=("Segoe UI", 5))
-        tag("title", font=config.FONT_TITLE, justify="center", spacing1=44,
+        tag("title", font=config.FONT_TITLE, justify="center", spacing1=8,
             spacing3=8)
         tag("hint", foreground=config.MUTED, justify="center", spacing3=4)
 
     def clear(self):
         """Empty the view and show the welcome text."""
+        self.hero.pack(side="top", before=self.text, pady=(16, 0))
         self.empty = True
-        self._write(("What would you like to do?\n", "title"),
+        self._write(("How can I help?\n", "title"),
                     ("Try “open calculator” or ask a question.\n", "hint"),
                     (f"{config.HOTKEY_LABEL} toggles the launcher.\n", "hint"),
                     replace=True)
@@ -101,6 +103,8 @@ class ChatView(tk.Frame):
         return pieces
 
     def _write(self, *pieces, replace=False):
+        if not replace:
+            self.hero.pack_forget()
         # The box is unlocked only while we write, so the user can't edit it.
         self.text.config(state="normal")
         if replace or self.empty and pieces[0][1] != "title":

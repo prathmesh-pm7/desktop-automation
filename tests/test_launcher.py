@@ -69,6 +69,12 @@ class LauncherTests(unittest.TestCase):
                     ask.assert_called_once()
                     self.assertNotIn("private.txt", str(ask.call_args))
                     self.assertEqual(ask.call_args.args[0][-1]["content"], "hello")
+                self.assertEqual(w.link.cget("text"), "Groq online")
+                w.link.invoke()
+                root.update()
+                dialog = root.grab_current()
+                self.assertEqual(dialog.title(), "Groq connection")
+                dialog.destroy()
                 w.toggle_visibility()
                 root.update()
                 self.assertTrue(w.button.winfo_ismapped())
@@ -81,3 +87,17 @@ class LauncherTests(unittest.TestCase):
                 main.GlobalHotkey, "start", return_value=True), patch.object(
                 main.GlobalHotkey, "stop"):
             main.main()
+
+
+class ProbeTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Tk connection dialog")
+    def test_probe_is_fixed_and_never_runs_actions(self):
+        from unittest.mock import Mock
+        from ui.connection import probe, AIError
+        client = Mock()
+        client.ask.return_value = '{"reply":"ok","actions":[]}'
+        probe(client)
+        self.assertIn("empty actions", client.ask.call_args.args[0][-1]["content"])
+        client.ask.return_value = '{"reply":"ok","actions":[{"action":"get_time"}]}'
+        with self.assertRaises(AIError):
+            probe(client)

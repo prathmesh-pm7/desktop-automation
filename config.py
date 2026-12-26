@@ -75,21 +75,21 @@ POLL_MS = 100      # how often the UI checks for a hotkey press
 
 # Sizes in pixels
 BUTTON_SIZE = 56                 # the floating launcher
-CHAT_WIDTH, CHAT_HEIGHT = 400, 560
+CHAT_WIDTH, CHAT_HEIGHT = 550, 560
 MIN_WIDTH, MIN_HEIGHT = 380, 500
 MAX_WIDTH = 640
 SCREEN_MARGIN = 20
 TASKBAR_SPACE = 60
 
 # Colours (dark theme). A light theme would only need to change these.
-BG = "#16171a"          # window
-SURFACE = "#1f2025"     # input, cards, your messages
+BG = "#0c1724"          # window
+SURFACE = "#132638"     # input, cards, your messages
 HOVER = "#2a2b32"
 BORDER = "#31333b"
 TEXT = "#ececef"
-MUTED = "#8b8e98"
-ACCENT = "#9d8cff"      # soft violet, used sparingly
-ACCENT_HOVER = "#b0a2ff"
+MUTED = "#a1b8cb"
+ACCENT = "#65e3f5"      # cyan, used sparingly
+ACCENT_HOVER = "#a4f5ff"
 SUCCESS = "#6fcf97"
 WARNING = "#e6b566"
 ERROR = "#e5737a"
@@ -100,3 +100,6 @@ FONT_SMALL = ("Segoe UI", 9)
 FONT_BOLD = ("Segoe UI Semibold", 10)
 FONT_TITLE = ("Segoe UI Semibold", 14)
 FONT_CODE = ("Consolas", 9)
+
+REDUCED_MOTION = setting("ASSISTANT_REDUCED_MOTION") == "1"
+SAVE_HISTORY = setting("ASSISTANT_HISTORY") == "1"

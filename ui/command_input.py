@@ -4,7 +4,7 @@ import tkinter as tk
 import config
 from ui.widgets import IconButton
 
-PLACEHOLDER = "Ask me to do something..."
+PLACEHOLDER = "Type a command or help"
 MAX_LINES = 4
 
 
@@ -34,6 +34,7 @@ class CommandInput(tk.Frame):
         self.hint.place(x=4, rely=0.5, anchor="w")
         self.hint.bind("<Button-1>", lambda e: self.focus())
 
+        self.entry.bind("<Tab>", self._next)
         self.entry.bind("<Return>", self._enter)
         self.entry.bind("<KP_Enter>", self._enter)
         self.entry.bind("<Shift-Return>", lambda e: None)  # new line
@@ -41,6 +42,10 @@ class CommandInput(tk.Frame):
         self.entry.bind("<Configure>", lambda e: self._resize())
         self.entry.bind("<FocusIn>", lambda e: self.box.config(highlightbackground=config.ACCENT))
         self.entry.bind("<FocusOut>", lambda e: self.box.config(highlightbackground=config.BORDER))
+
+    def _next(self, event):
+        self.entry.tk_focusNext().focus_set()
+        return "break"
 
     def _enter(self, event):
         self.submit()

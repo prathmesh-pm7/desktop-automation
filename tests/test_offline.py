@@ -13,6 +13,26 @@ class OfflineTests(unittest.TestCase):
         self.assertTrue(plan.results[0].startswith("It is "))
         self.assertIn("Local commands", Plan(offline_plan("Help")).reply)
 
+    def test_file_commands(self):
+        import json
+        for command, expected in [
+            ("open folder Notes", "open_path"), ("open file my notes.txt", "open_path"),
+            ("copy a.txt to My Files", "copy_file"), ("move a to b", "move_item"),
+            ("rename a to b", "rename_item"), ("find *.pdf", "find_files"),
+            ("create folder Docs", "create_folder")
+        ]:
+            self.assertEqual(json.loads(offline_plan(command))["actions"][0]["action"], expected)
+        self.assertIsNone(offline_plan("copy a to b to c"))
+        self.assertIsNone(offline_plan("time\nunknown"))
+
+    def test_review_cancel(self):
+        plan = Plan(offline_plan("time\nopen notepad"))
+        self.assertIn("notepad", plan.advance())
+        self.assertFalse(plan.results)
+        plan.answer(False)
+        self.assertIsNone(plan.advance())
+        self.assertEqual(plan.results, ["Cancelled: plan"])
+
     def test_system_info(self):
         plan = Plan(offline_plan("system info"))
         self.assertIsNone(plan.advance())

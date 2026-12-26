@@ -12,7 +12,7 @@ def response_format():
     """Build the JSON schema from the registry, so the two can't disagree."""
     choices = []
     for name, action in ACTIONS.items():
-        if name == "open_project" and not CHOICES["project"]:
+        if name == "open_project":
             continue  # no user-configured project exists
         properties = {"action": {"type": "string", "enum": [name]}}
         for argument in action.arguments:
@@ -39,7 +39,7 @@ def parse_plan(text):
     """Return (reply, actions). Only checks the shape; the validator does more."""
     try:
         data = json.loads(text)
-    except (ValueError, RecursionError):
+    except (TypeError, ValueError, RecursionError):
         raise PlanError("the reply was not valid JSON")
     if (not isinstance(data, dict)
             or not isinstance(data.get("reply"), str)

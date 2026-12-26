@@ -7,7 +7,7 @@ SYSTEM_PROMPT = (
     "'reply' (simple Markdown and ``` code blocks are fine) and a list of 'actions' (empty if none are needed). The only actions "
     "you have are:\n"
     + "".join(f"- {name}: {a.purpose}\n" for name, a in ACTIONS.items()
-              if name != "open_project" or config.PROJECTS)
+              if name != "open_project")
     + "File paths are relative to the user's main folder ('' means that folder). "
     "You cannot see which files exist: use find_files, or ask for the exact path. "
     "If the user asks for anything else, say it is not available yet. You only "

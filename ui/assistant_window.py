@@ -12,7 +12,7 @@ from ai.prompt_manager import Conversation
 from ai.offline import offline_plan
 from automation import files
 from core.assistant import Plan
-from ui import icons
+from ui import icons, dock
 from ui.chat_view import ChatView
 from ui.command_input import CommandInput
 from ui.widgets import IconButton, text_button
@@ -30,10 +30,8 @@ class AssistantWindow:
     def __init__(self, root):
         self.root = root
         self.expanded = False
-        self.hidden = False
         self.on_top = True
         self.ai = GroqClient()
-        self.conversation = Conversation()
         self.replies = queue.Queue()  # filled by the background thread
         self.current = None           # (message, raw reply, plan)
         self.steps = queue.Queue()    # finished background action steps
@@ -44,47 +42,60 @@ class AssistantWindow:
         root.title("Desktop Assistant")
         root.overrideredirect(True)          # no Windows title bar
         root.attributes("-topmost", True)    # stay above other windows
-        root.configure(bg=icons.KEY_COLOUR)
+        self.key = icons.KEY_COLOUR
+        root.configure(bg=self.key)
         try:  # Windows only: makes the corners around the launcher invisible
             root.attributes("-transparentcolor", icons.KEY_COLOUR)
         except tk.TclError:
+            self.key = config.BG
+            root.configure(bg=self.key)
+        try:
+            root.attributes("-alpha", .96)
+        except tk.TclError:
             pass
-
-        self._build_launcher()
+        self.scale = max(1, min(2, root.winfo_fpixels("1i") / 96))
+        self.size = tuple(int(n * self.scale) for n in self.size)
+        self.width, self.height = int(104*self.scale), int(36*self.scale)
+        self.button = dock.Glass(root, bg=self.key, highlightthickness=0,
+                                 cursor="hand2", takefocus=True)
+        self.button.bind("<Button-1>", lambda e: self.expand())
+        self.button.bind("<Return>", lambda e: self.expand())
+        self.button.bind("<Enter>", lambda e: self._paint_launcher(True))
+        self.button.bind("<Leave>", lambda e: self._paint_launcher())
+        root.bind("<Escape>", lambda e: self.collapse())
+        root.bind("<Control-q>", lambda e: self.quit())
+        self.animation = None
         self._build_panel()
         self.set_status("Ready", "ready")
+        self.collapse()
+        self.history = config.APP_FOLDER / "logs" / "chat.txt"
+        if config.SAVE_HISTORY:
+            try:
+                previous = self.history.read_text(encoding="utf8")
+                self.chat.add_notice(previous[-12000:])
+            except FileNotFoundError:
+                pass
+            except (OSError, UnicodeError):
+                self.chat.add_notice("Could not load local history.")
 
-        # Start as a launcher near the bottom-right corner.
-        size = config.BUTTON_SIZE
-        x = root.winfo_screenwidth() - size - config.SCREEN_MARGIN
-        y = root.winfo_screenheight() - size - config.TASKBAR_SPACE
-        self.button.pack(fill="both", expand=True)
-        self._place(size, size, x, y)
-
-    # --- building ---------------------------------------------------------
-    def _build_launcher(self):
-        self.button = tk.Label(self.root, bg=icons.KEY_COLOUR, bd=0,
-                               padx=0, pady=0, cursor="hand2")
-        self._make_draggable(self.button, on_click=self.expand)
-        self.button.bind("<Enter>", lambda e: self._paint_launcher("hover", True))
-        self.button.bind("<Leave>", lambda e: self._paint_launcher("rest", False))
-        self.button.bind("<ButtonPress-1>",
-                         lambda e: self._paint_launcher("press", True), add="+")
-
-    def _paint_launcher(self, state=None, hovering=None):
-        if hovering is not None:
-            self.hovering = hovering
-        state = state or ("hover" if self.hovering else "rest")
-        dot = None if self.kind == "ready" else STATUS[self.kind]
-        self.button.config(image=icons.launcher(config.BUTTON_SIZE, state, dot))
+    def _paint_launcher(self, hover=False):
+        colour = "#447c9c" if self.kind == "ready" else STATUS[self.kind]
+        self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
 
     def _build_panel(self):
         self.panel = tk.Frame(self.root, bg=config.BG, highlightthickness=1,
                               highlightbackground=config.BORDER,
                               highlightcolor=config.BORDER)
+        self.bar = tk.Frame(self.root, bg=config.BG)
+        for label, command in (("Exit", self.quit), ("Hide", self.collapse),
+                               ("Chat", self.toggle_chat)):
+            text_button(self.bar, label, command).pack(side="right", padx=2)
+        self.input = CommandInput(self.bar, self.handle_message)
+        self.input.pack(fill="x", expand=True, pady=(8, 0))
+        self.input.bind("<Configure>", lambda e: self.resize_bar())
+        self.input.entry.bind("<Configure>", lambda e: self.resize_bar(), add="+")
+        self.bar.pack(side="bottom", fill="x")
         self._build_header()
-        self.input = CommandInput(self.panel, self.handle_message)
-        self.input.pack(side="bottom", fill="x")
 
         # Progress row: what is happening now, and a Stop button.
         self.progress = tk.Frame(self.panel, bg=config.BG)
@@ -144,10 +155,13 @@ class AssistantWindow:
         tk.Label(self.approval, text="APPROVAL NEEDED", bg=config.SURFACE,
                  fg=config.WARNING, font=("Segoe UI Semibold", 8),
                  anchor="w").pack(fill="x", padx=12, pady=(10, 0))
-        self.question = tk.Label(
-            self.approval, bg=config.SURFACE, fg=config.TEXT, font=config.FONT,
-            anchor="w", justify="left", wraplength=config.CHAT_WIDTH - 56)
-        self.question.pack(fill="x", padx=12, pady=(2, 0))
+        self.question = tk.Text(self.approval, bg=config.SURFACE, fg=config.TEXT,
+                                font=config.FONT, height=5, width=1, wrap="word",
+                                relief="flat", takefocus=True)
+        scroll = tk.Scrollbar(self.approval, command=self.question.yview)
+        scroll.pack(side="right", fill="y")
+        self.question.configure(yscrollcommand=scroll.set)
+        self.question.pack(fill="both", expand=True, padx=12)
 
     def _build_settings(self):
         self.settings = tk.Frame(self.body, bg=config.BG)
@@ -165,6 +179,7 @@ class AssistantWindow:
                          fill="x", padx=18, pady=(0, 10))
         row = tk.Frame(self.settings, bg=config.BG)
         row.pack(fill="x", padx=18, pady=6)
+        text_button(row, "Clear history", self.new_conversation).pack(side="right")
         self.top_button = text_button(row, "Always on top: On", self.toggle_on_top)
         self.top_button.pack(side="left")
         text_button(row, "Edit config.py", self.edit_config).pack(side="left", padx=8)
@@ -191,8 +206,7 @@ class AssistantWindow:
                 self.root.winfo_screenheight(),
                 start["height"] + event.y_root - start["y"]))
             self.size = (width, height)
-            self.root.geometry(f"{width}x{height}")
-            self.question.config(wraplength=width - 56)
+            self.layout(width, height)
 
         grip.bind("<ButtonPress-1>", press)
         grip.bind("<B1-Motion>", drag)
@@ -201,9 +215,13 @@ class AssistantWindow:
     def new_conversation(self):
         if not self.input.enabled:
             return  # wait until the current request has finished
-        self.conversation = Conversation()
         self.chat.clear()
+        try:
+            self.history.unlink(missing_ok=True)
+        except OSError:
+            self.chat.add_notice("Could not remove local history.")
         self.set_status("Ready", "ready")
+        self.settings.place_forget()
         self.input.focus()
 
     def toggle_settings(self):
@@ -240,50 +258,52 @@ class AssistantWindow:
 
     # --- messages ---------------------------------------------------------
     def handle_message(self, message):
-        if self.settings.winfo_ismapped():
-            self.toggle_settings()
+        self.settings.place_forget()
+        if self.expanded:
+            self.show_chat()
         self.chat.add_message("You", message)
         self.input.set_enabled(False)
         self.new_button.set_enabled(False)
         self.set_status("Understanding request\u2026", "busy")
         self._show_activity("Thinking\u2026")
-        self.stop_button.pack_forget()  # only actions can be stopped
-        messages = self.conversation.build_messages(message)
-        threading.Thread(target=self._ask_ai, args=(message, messages),
+        self.stop_button.pack(side="right", padx=12)
+        self.replies = queue.Queue()
+        threading.Thread(target=self._ask_ai, args=(message, self.replies),
                          daemon=True).start()
-        self.root.after(config.POLL_MS, self._check_reply)
+        self.root.after(config.POLL_MS, self._check_reply, self.replies)
 
-    def _ask_ai(self, message, messages):
-        """Runs in the background thread, so it must not touch Tkinter."""
+    def _ask_ai(self, message, replies):
         try:
             raw = offline_plan(message)
             if raw is None:
-                raw = self.ai.ask(messages, response_format())
-            self.replies.put((message, raw, None))
-        except AIError as error:
-            self.replies.put((message, None, str(error)))
+                prompt = message[3:].strip()
+                if message[:3].lower() != "ai:" or not prompt:
+                    raise AIError("Unsupported command. Type help or use ai: followed by a prompt to send it to Groq.")
+                raw = self.ai.ask(Conversation().build_messages(prompt), response_format())
+            replies.put((message, raw, Plan(raw), None))
+        except (AIError, PlanError) as error:
+            replies.put((message, None, None, str(error)))
+        except Exception:
+            replies.put((message, None, None, "Could not prepare this request."))
 
-    def _check_reply(self):
+    def _check_reply(self, replies):
         """Runs on the main thread until the answer has arrived."""
-        if self.replies.empty():
-            self.root.after(config.POLL_MS, self._check_reply)
+        if replies is not self.replies:
             return
-        message, raw, error = self.replies.get()
+        if self.replies.empty():
+            self.root.after(config.POLL_MS, self._check_reply, replies)
+            return
+        message, raw, plan, error = self.replies.get()
         self.progress.pack_forget()
         if error:
             self._finish(error)
-            return
-        try:
-            plan = Plan(raw)
-        except PlanError as problem:
-            self._finish(f"I blocked that plan: {problem}.")
             return
         if plan.reply:
             self.chat.add_message("Assistant", plan.reply)
         self.current = (message, raw, plan)
         self.shown = 0
         files.cancel.clear()
-        self._work(plan.advance, self._activity_text(plan, "Planning actions\u2026"))
+        self._work(plan.advance, "Checking plan…")
 
     # --- actions ----------------------------------------------------------
     @staticmethod
@@ -320,7 +340,11 @@ class AssistantWindow:
             self.chat.add_result(result)
         self.shown = len(plan.results)
         if question and not plan.stopped:
-            self.question.config(text=question)
+            self.question.config(state="normal")
+            self.question.delete("1.0", "end")
+            self.question.insert("end", question)
+            self.question.yview_moveto(0)
+            self.question.config(state="disabled")
             # Short pause, so a double-click can't also approve the next one.
             self.run_button.config(state="disabled")
             self.root.after(config.APPROVAL_PAUSE_MS,
@@ -329,12 +353,13 @@ class AssistantWindow:
                                before=self.body)
             self.set_status("Waiting for approval", "wait")
             return
-        self.conversation.remember(message, raw, plan.summaries)
+        if plan.stopped:
+            self.chat.add_notice("Stopped. Completed steps remain in effect.")
         self.current = None
         failed = any(" failed: " in r.split("\n", 1)[0] for r in plan.results)
         done = bool(plan.results) and not all(
             r.startswith("Cancelled") for r in plan.results)
-        self._finish(error, failed=failed or bool(error), done=done)
+        self._finish(error, failed=failed or bool(error), done=done and not plan.stopped)
 
     def answer(self, approved):
         if not self.current or self.busy:
@@ -348,13 +373,17 @@ class AssistantWindow:
 
         label = (self._activity_text(plan, "Working\u2026") if approved
                  else "Cancelling\u2026")
-        self._work(step, label)
+        self._work(step, "Checking plan…" if plan.review else label)
 
     def stop(self):
         """Stop the running action and drop the rest of the plan."""
         if self.current:
             self.current[2].stopped = True
             files.cancel.set()
+        elif not self.input.enabled:
+            self.replies = None
+            self.progress.pack_forget()
+            self._finish("Request cancelled. Any pending reply will be ignored.", failed=False)
 
     def _finish(self, notice=None, failed=None, done=False):
         if notice:
@@ -367,55 +396,79 @@ class AssistantWindow:
             self.set_status("Task completed", "ready", revert=True)
         else:
             self.set_status("Ready", "ready")
+        if config.SAVE_HISTORY:
+            try:
+                self.history.parent.mkdir(exist_ok=True)
+                self.history.write_text(self.chat.text.get("1.0", "end-1c")[-12000:], encoding="utf8")
+            except OSError:
+                self.chat.add_notice("Could not save local history.")
         self.input.set_enabled(True)
         self.new_button.set_enabled(True)
 
     def show_notice(self, message):
         self.chat.add_notice(message)
-        self.expand()
+        self.set_status("Shortcut unavailable", "error")
 
-    # --- window states ----------------------------------------------------
+    def layout(self, width, height):
+        left, top, right, bottom = dock.bounds(self.root)
+        width = min(int(width), right-left-8)
+        height = min(int(height), bottom-top-16)
+        self._place(width, height, (left+right-width)//2, bottom-height-12)
+
+    def resize_bar(self):
+        if self.expanded and not self.panel.winfo_manager() and self.animation is None:
+            self.layout(self.size[0], max(int(68*self.scale), self.bar.winfo_reqheight()))
+
     def expand(self):
         if self.expanded:
             return
-        width, height = self.size
-        # Grow up and to the left from the launcher's bottom-right corner.
-        x = self.root.winfo_x() + config.BUTTON_SIZE - width
-        y = self.root.winfo_y() + config.BUTTON_SIZE - height
-        self.button.pack_forget()
-        self.panel.pack(fill="both", expand=True)
-        self._place(width, height, x, y)
         self.expanded = True
-        self._fade_in()
+        self._frame(1 if dock.motion() else 6)
+
+    def _frame(self, step):
+        width = int(self.width + (self.size[0]-self.width)*(1-(1-step/6)**2))
+        if step < 6:
+            self.button.draw(width, self.height, config.ACCENT)
+            self.layout(width, self.height)
+            self.animation = self.root.after(18, self._frame, step+1)
+            return
+        self.animation = None
+        self.button.pack_forget()
+        self.bar.pack(side="bottom", fill="x")
+        if not self.input.enabled or self.kind == "error":
+            self.show_chat()
+        else:
+            self.resize_bar()
+        self.input.focus()
+
+    def show_chat(self):
+        self.panel.pack(fill="both", expand=True)
+        self.layout(*self.size)
+
+    def toggle_chat(self):
+        if self.panel.winfo_manager():
+            self.panel.pack_forget()
+            self.resize_bar()
+        else:
+            self.show_chat()
         self.input.focus()
 
     def collapse(self):
-        if not self.expanded:
-            return
-        x = self.root.winfo_x() + self.size[0] - config.BUTTON_SIZE
-        y = self.root.winfo_y() + self.size[1] - config.BUTTON_SIZE
-        self.panel.pack_forget()
-        self._paint_launcher("rest", False)
-        self.button.pack(fill="both", expand=True)
-        self._place(config.BUTTON_SIZE, config.BUTTON_SIZE, x, y)
+        if self.animation:
+            self.root.after_cancel(self.animation)
+            self.animation = None
         self.expanded = False
-        self._fade_in()
-
-    def _fade_in(self, level=0.4):
-        """A few quick steps, then nothing keeps running."""
-        self.root.attributes("-alpha", min(level, 1.0))
-        if level < 1.0:
-            self.root.after(20, self._fade_in, level + 0.2)
+        self.panel.pack_forget()
+        self.bar.pack_forget()
+        self._paint_launcher()
+        self.button.pack(fill="both", expand=True)
+        self.layout(self.width, self.height)
 
     def toggle_visibility(self):
-        if self.hidden:
-            self.root.deiconify()
-            self.root.attributes("-topmost", self.on_top)
-            if self.expanded:
-                self.input.focus()
+        if self.expanded:
+            self.collapse()
         else:
-            self.root.withdraw()
-        self.hidden = not self.hidden
+            self.expand()
 
     def quit(self):
         # Let an active mutation finish or cancel cleanly before closing.
@@ -431,7 +484,7 @@ class AssistantWindow:
         x = max(0, min(x, self.root.winfo_screenwidth() - width))
         y = max(0, min(y, self.root.winfo_screenheight() - height))
         self.root.geometry(f"{width}x{height}+{x}+{y}")
-        self.root.update_idletasks()
+
 
     def _make_draggable(self, widget, on_click=None):
         start = {}

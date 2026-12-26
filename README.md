@@ -49,12 +49,12 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Using the launcher
 
-Click the waveform or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
+Click the illuminated central ring or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
 another command (up to five actions). Chat toggles the panel above the bar.
 Tab moves between controls, Space activates buttons, Escape or Hide returns
 to the pill and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
 pill clickable. The primary Windows work area sets the bottom edge. Tk uses
-a transparent corner colour and window opacity where available, with solid
+a transparent colour key around the segmented rings and between panels. Window opacity increases from 76% at rest to 82% for typing and 91% for chat where available, with solid
 fallbacks. There is no acrylic blur or idle animation.
 
 Optional environment settings (restart after changes)

@@ -27,43 +27,80 @@ def motion():
 class Glass(tk.Canvas):
     def draw(self, width, height, colour, *, bar=False):
         self.delete("all")
-        r = min(height // 2, 30)
-        for inset, ink in enumerate((colour, "#20435b", config.BG)):
-            a, b, c = inset + 1, width - inset - 1, height - inset - 1
-            self.create_polygon(a, r, a, a, r, a, b-r, a, b, a, b, r,
-                                b, c-r, b, c, b-r, c, r, c, a, c, a, c-r,
-                                smooth=True, splinesteps=18, fill=ink)
-        if bar:
-            for i, shade in enumerate(("#265b79", "#44aec9", "#8de9ff", "#699bf2", "#695dc4")):
-                x = width // 2 + (i - 2) * 24
-                self.create_line(x-12, 2, x+12, 2, fill=shade)
+        x, y = width / 2, height / 2
+        if not bar:
+            # Leave gaps between the hub and fins in the window colour key.
+            r = height * .46
+            for side in (-1, 1):
+                a, b = x + side*(r+3), x + side*(x-2)
+                self.create_polygon(a, y-8, b-side*8, y-8, b, y,
+                                    b-side*8, y+8, a, y+8, a+side*2, y,
+                                    fill="#062536", outline="#226480")
+                self.create_line(a, y-8, b-side*8, y-8, b, y, fill=colour)
+                self.create_line(a+side*6, y, b-side*9, y, fill="#92f5ff", width=2)
+                for i in range(3):
+                    u = a+side*(5+i*5)
+                    self.create_line(u, y+5, u+side*2, y+3, fill=colour)
+            reactor(self, x, y, r, colour)
             return
-        x, y = width // 2, height // 2
-        orbit(self, x, y, height*.34)
+        # Connected bevels with a fine cyan outer rim and interrupted rails.
+        for inset, shade in ((1, colour), (2, "#143e53"), (4, config.BG)):
+            a, b, c = inset, width-inset, height-inset
+            k = 18
+            self.create_polygon(a+k, a, b-k, a, b, a+k, b, c-k,
+                                b-k, c, a+k, c, a, c-k, a, a+k, fill=shade)
         for side in (-1, 1):
-            self.create_line(x+side*18, y, x+side*32, y, fill="#36637f")
-            self.create_line(x+side*20, y, x+side*24, y, fill="#84eeff", width=2)
-        self.create_line(x-19, 2, x+19, 2, fill="#a2f6ff")
+            self.create_line(x+side*27, 2, x+side*95, 2, fill="#b2ffff", width=2)
+            for i in range(4):
+                u = x+side*(102+i*6)
+                self.create_line(u, 4, u+side*3, 1, fill="#78e8ff", width=2)
+        self.create_line(x-34, height-2, x+34, height-2, fill="#42bfff", width=2)
 
 
-def orbit(canvas, x, y, radius):
-    """Static orbital light trails. Draw once at the requested size."""
+def reactor(canvas, x, y, radius, accent=config.ACCENT):
+    """Concentric light rings with a readable silhouette at small sizes."""
     from math import cos, sin, tau
-    for scale, colour in ((.94, "#102b44"), (.71, "#14355a"), (.47, "#19547a")):
-        r = radius*scale
-        canvas.create_oval(x-r, y-r, x+r, y+r, fill=colour, outline="")
-    for angle, shade in ((-.55, "#837aff"), (.55, "#49cbff"), (0, "#b2ffff")):
-        points = []
-        for i in range(49):
-            a = i*tau/48
-            u, v = radius*cos(a), radius*.4*sin(a)
-            points.extend((x+u*cos(angle)-v*sin(angle), y+u*sin(angle)+v*cos(angle)))
-        canvas.create_line(*points, fill=shade, width=max(1, radius*.037), smooth=True)
-    r = radius*.15
-    canvas.create_oval(x-r, y-r, x+r, y+r, fill="#edffff", outline=config.ACCENT)
+
+    def box(scale):
+        d = radius*scale
+        return x-d, y-d, x+d, y+d
+
+    canvas.create_oval(*box(.82), fill="#031923", outline="#226184")
+    for scale, count, gap, shade, weight in (
+        (.96, 3, 14, accent, .065), (.71, 6, 9, "#3297bc", .075),
+        (.53, 3, 12, "#abffff", .06)):
+        for i in range(count):
+            canvas.create_arc(*box(scale), start=90+i*360/count+gap/2,
+                              extent=360/count-gap, style=tk.ARC, outline=shade,
+                              width=max(1, round(radius*weight)))
+    if radius >= 20:
+        for i in range(36):
+            angle = i*tau/36
+            u, v = radius*cos(angle), radius*sin(angle)
+            canvas.create_line(x+.83*u, y+.83*v, x+.89*u, y+.89*v,
+                               fill="#70d9f3" if i % 3 else "#ffffff")
+    for scale, ink in ((.42, "#08577a"), (.34, "#139ace"),
+                       (.26, "#59edff"), (.18, "#f0ffff")):
+        canvas.create_oval(*box(scale), fill=ink, outline="")
+
+
+def divider(parent):
+    rail = tk.Canvas(parent, height=7, bg=config.BG, highlightthickness=0)
+    rail.pack(fill="x")
+
+    def paint(event):
+        rail.delete("all")
+        w = event.width
+        rail.create_line(0, 3, w, 3, fill="#1f4c62")
+        for i in range(8):
+            x = 14 + 6*i
+            rail.create_line(x, 6, x+3, 1, fill="#56dbef" if i < 3 else "#27627c", width=2)
+        rail.create_line(w-84, 3, w-14, 3, fill="#59bddc")
+
+    rail.bind("<Configure>", paint)
 
 
 def emblem(parent, size):
     canvas = tk.Canvas(parent, width=size, height=size, bg=config.BG, highlightthickness=0)
-    orbit(canvas, size/2, size/2, size*.46)
+    reactor(canvas, size/2, size/2, size*.46)
     return canvas

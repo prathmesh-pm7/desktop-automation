@@ -25,7 +25,7 @@ def motion():
 
 
 class Glass(tk.Canvas):
-    def draw(self, width, height, colour):
+    def draw(self, width, height, colour, *, bar=False):
         self.delete("all")
         r = min(height // 2, 30)
         for inset, ink in enumerate((colour, "#20435b", config.BG)):
@@ -33,6 +33,11 @@ class Glass(tk.Canvas):
             self.create_polygon(a, r, a, a, r, a, b-r, a, b, a, b, r,
                                 b, c-r, b, c, b-r, c, r, c, a, c, a, c-r,
                                 smooth=True, splinesteps=18, fill=ink)
+        if bar:
+            for i, shade in enumerate(("#265b79", "#44aec9", "#8de9ff", "#699bf2", "#695dc4")):
+                x = width // 2 + (i - 2) * 24
+                self.create_line(x-12, 2, x+12, 2, fill=shade)
+            return
         x, y = width // 2, height // 2
         for i, shade in enumerate(("#347fb2", "#62dff5", "#d4ffff", "#77baff", "#938bf2")):
             h = (3, 6, 9, 5, 3)[i]

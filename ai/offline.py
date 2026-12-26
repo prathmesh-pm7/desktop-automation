@@ -37,7 +37,7 @@ def _single(message):
                  "find report, find *.pdf, open file PATH, open folder PATH, "
                  "create folder PATH, copy SOURCE to DEST, move SOURCE to DEST, "
                  "rename PATH to NAME. Shift+Enter adds a step. "
-                 "Only ai: sends a prompt to Groq. Launches and changes require approval.")
+                 "For other requests, choose Ask Groq to send your message. Launches and changes require approval.")
     elif normalized.startswith("find "):
         query = command[5:].strip()
         by_type = query.startswith("*.")

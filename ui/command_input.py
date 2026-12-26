@@ -4,7 +4,7 @@ import tkinter as tk
 import config
 from ui.widgets import IconButton
 
-PLACEHOLDER = "Type a command or help"
+PLACEHOLDER = "Ask anything or run a command…"
 MAX_LINES = 4
 
 
@@ -14,21 +14,21 @@ class CommandInput(tk.Frame):
         self.on_submit = on_submit  # function to call with the typed text
         self.enabled = True
 
-        self.box = tk.Frame(self, bg=config.SURFACE, highlightthickness=1,
+        self.box = tk.Frame(self, bg=config.BG, highlightthickness=0,
                             highlightbackground=config.BORDER,
                             highlightcolor=config.ACCENT)
-        self.box.pack(fill="x", padx=12, pady=(2, 12))
+        self.box.pack(fill="x", padx=0, pady=0)
 
         self.button = IconButton(self.box, "send", self.submit,
-                                 background=config.SURFACE, size=30)
+                                 background=config.BG, size=30)
         self.button.pack(side="right", anchor="s", padx=6, pady=6)
         self.entry = tk.Text(
-            self.box, height=1, width=1, wrap="word", bg=config.SURFACE,
+            self.box, height=1, width=1, wrap="word", bg=config.BG,
             fg=config.TEXT, insertbackground=config.ACCENT, relief="flat",
             bd=0, highlightthickness=0, font=config.FONT, undo=True,
             padx=2, pady=2)
         self.entry.pack(side="left", fill="x", expand=True, padx=(10, 0), pady=9)
-        self.hint = tk.Label(self.entry, text=PLACEHOLDER, bg=config.SURFACE,
+        self.hint = tk.Label(self.entry, text=PLACEHOLDER, bg=config.BG,
                              fg=config.MUTED, font=config.FONT, bd=0,
                              cursor="xterm")
         self.hint.place(x=4, rely=0.5, anchor="w")

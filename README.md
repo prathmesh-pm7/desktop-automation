@@ -4,7 +4,7 @@ A lightweight, floating Windows desktop productivity assistant. Type commands in
 
 ## Features
 
-- Always-on-top, bottom-center floating orb with a command bar, expandable chat and a `Ctrl+Alt+J` expand/collapse shortcut.
+- Always-on-top, bottom-center floating waveform with a command bar, expandable chat and a `Ctrl+Alt+J` expand/collapse shortcut.
 - Offline text commands: time, system information, help, allowlisted apps and HTTP/HTTPS websites.
 - Optional Groq-powered conversation and structured multi-action plans. Network and filesystem work run in background threads.
 - Launch Notepad, Calculator, Paint, File Explorer and VS Code, or open a locally configured project.
@@ -49,14 +49,14 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Using the launcher
 
-The orb shimmers briefly on appearance, hover and request activity. The light trails stop after one sweep. Orbit follows Windows animation preferences by default. Use `python main.py --motion` to enable animations just for this launch. `ASSISTANT_REDUCED_MOTION=1` always disables them.
+The voice-message waveform rises and falls briefly on appearance and hover. Clicking starts a short beat and stretches the bars into a search field. The waveform is decorative and never accesses a microphone. Orbit follows Windows animation preferences by default. Use `python main.py --motion` to enable animations just for this launch. `ASSISTANT_REDUCED_MOTION=1` always disables them.
 
-Click the multicolour orb or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
+Click the multicolour waveform or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
 another command (up to five actions). Chat toggles the panel above the bar.
 Tab moves between controls, Space activates buttons, Escape or Hide returns
-to the orb and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
-orb clickable. The primary Windows work area sets the bottom edge. Tk uses
-a transparent colour key around the orb and between panels. Window opacity increases from 76% at rest to 82% for typing and 91% for chat where available, with solid
+to the waveform and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
+waveform clickable. The primary Windows work area sets the bottom edge. Tk uses
+a transparent colour key around the waveform and between panels. Window opacity increases from 76% at rest to 82% for typing and 91% for chat where available, with solid
 fallbacks. There is no acrylic blur or idle animation.
 
 Optional environment settings (restart after changes)

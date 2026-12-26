@@ -135,19 +135,51 @@ class Glass(tk.Canvas):
                              width=2, fill="#%02x%02x%02x" % rgb)
 
     def draw(self, width, height, colour, *, bar=False):
+        self.surface(width, height, bar)
+
+
+class Waveform(Glass):
+    """A visual voice-note motif. No recording or audio input."""
+    colours = ("#55eaff", "#68faff", "#6fe2ff", "#61caff", "#64aeff",
+               "#859fff", "#9da3ff", "#b0aeff", "#c5beff", "#eadbff",
+               "#d3baff", "#cc9aff", "#d38fff", "#e586fa", "#ef8fe7",
+               "#ff9edc", "#ffacd3", "#ffbccc", "#ffc5cd")
+
+    def draw(self, width, height, colour):
         self.stop_shimmer()
-        if bar or width > height:
-            self.surface(width, height, True)
-            if bar:
-                return
-        else:
-            self.delete("all")
-        size = int(height)-6
-        self.image = orb_image(self, size)
-        self.create_image(width/2, height/2, image=self.image, tags="orb")
+        self.transition(width, height, 0, 0)
         if colour != "#55d4ed":
-            self.create_oval(width/2-size/2, 3, width/2+size/2, height-3,
-                             outline=colour, width=2)
+            self.itemconfigure(self.find_all()[0], fill=colour)
+
+    def transition(self, width, height, step, blend):
+        self.surface(width, height, True)
+        self.bars = [self.create_line(0, 0, 0, 1, fill=ink, tags="wave",
+                                     width=max(2, round(height*.071)), capstyle="round")
+                     for ink in self.colours]
+        self._pose(width, height, step*.52, blend)
+
+    def _pose(self, width, height, phase, blend):
+        from math import sin
+        for i, bar in enumerate(self.bars):
+            u = (i-9)/9
+            x = width/2 + u*(width*.37 + width*.04*blend)
+            y = height/2 + blend*(height/2-4)
+            pulse = (.5 + .5*sin(i*1.7-phase))*(.72+.28*sin(phase*.73+i*.65))
+            half = height*(.035 + (.07+.23*pulse)*(1-u*u))*(1-blend)
+            self.coords(bar, x, y-half, x, y+half+.25)
+
+    def shimmer(self):
+        self.stop_shimmer()
+        if self.winfo_ismapped() and hasattr(self, "bars") and motion():
+            self._sweep(0)
+
+    def _sweep(self, frame):
+        self.timer = None
+        if not self.winfo_ismapped():
+            return
+        self._pose(self.winfo_width(), self.winfo_height(), frame*.36 if frame < 32 else 0, 0)
+        if frame < 32:
+            self.timer = self.after(36, self._sweep, frame+1)
 
 
 def emblem(parent, size):

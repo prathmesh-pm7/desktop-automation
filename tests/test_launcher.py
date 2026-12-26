@@ -44,20 +44,23 @@ class LauncherTests(unittest.TestCase):
                 self.assertAlmostEqual(root.attributes("-alpha"), .76, delta=.01)
                 self.assertTrue(root.attributes("-transparentcolor"))
                 self.assertFalse(w.button.find_overlapping(0, 0, 1, 1))
-                self.assertTrue(w.button.image.transparency_get(0, 0))
-                self.assertFalse(w.button.image.transparency_get(20, 20))
+                self.assertEqual(len(w.button.find_withtag("wave")), 19)
+                middle = w.button.bars[9]
                 with patch.object(sys, "argv", ["main.py", "--motion"]), patch.object(
                         main.config, "REDUCED_MOTION", False):
                     w.button.shimmer()
-                    first = w.button.coords("light")
+                    first = w.button.coords(middle)
                     self.assertTrue(first)
-                    wait(lambda: w.button.coords("light") != first)
+                    wait(lambda: w.button.coords(middle) != first)
                     wait(lambda: w.button.timer is None)
-                    self.assertFalse(w.button.find_withtag("light"))
+                    self.assertEqual(w.button.coords(middle), first)
                 with patch.object(main.config, "REDUCED_MOTION", True):
                     w.button.shimmer()
                     self.assertIsNone(w.button.timer)
-                w.button.event_generate("<Button-1>", x=w.width//2, y=w.height//2)
+                with patch("ui.dock.motion", return_value=True):
+                    w.button.event_generate("<Button-1>", x=w.width//2, y=w.height//2)
+                    wait(lambda: root.winfo_width() > w.width)
+                    self.assertIsNone(w.button.timer)
                 wait(lambda: w.input.entry.winfo_ismapped())
                 self.assertFalse(w.panel.winfo_ismapped())
                 self.assertAlmostEqual(root.attributes("-alpha"), .82, delta=.01)

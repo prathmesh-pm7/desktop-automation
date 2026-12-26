@@ -30,6 +30,9 @@ def open_app(app):
 
 def open_project(project):
     folder = config.PROJECTS[project]
+    import ntpath
+    if not ntpath.isabs(folder) or not ntpath.splitdrive(folder)[0]:
+        raise ValueError("Configure an absolute project folder.")
     if not os.path.isdir(folder):
         raise FileNotFoundError(f"The project folder is missing: {folder}")
     _launch([_find("vs code"), folder])

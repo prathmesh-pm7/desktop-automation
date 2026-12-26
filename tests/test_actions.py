@@ -64,6 +64,8 @@ class ApprovalTests(unittest.TestCase):
         p = plan(web("https://a.com"), web("https://b.com"))
         p.answer(True)
         browser.assert_not_called()
+        self.assertIn("Start this plan", p.advance())
+        p.answer(True)
         p.advance()
         p.answer(True)
         p.answer(True)
@@ -93,6 +95,8 @@ class LaunchTests(unittest.TestCase):
     def test_every_launch_asks_first(self, popen, *_):
         p = plan({"action": "open_app", "app": "notepad"},
                  {"action": "open_project", "project": "task manager"})
+        self.assertIn("Start this plan", p.advance())
+        p.answer(True)
         self.assertEqual(p.advance(), "Open notepad?")
         popen.assert_not_called()
         p.answer(True)

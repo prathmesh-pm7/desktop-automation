@@ -2,9 +2,9 @@
 
 A lightweight, floating Windows desktop productivity assistant. Type commands in its compact Tkinter chat window; common commands run locally, and an optional Groq API connection interprets more natural-language requests. It proposes actions from a small allowlist, shows what it will do and waits for approval before launching apps, opening websites or changing files.
 
-## Features (v0.1)
+## Features
 
-- Always-on-top, draggable launcher with an expandable chat, recent conversation context and a `Ctrl+Alt+Space` show/hide shortcut.
+- Always-on-top, bottom-center glass pill with a command bar, expandable chat and a `Ctrl+Alt+Space` expand/collapse shortcut.
 - Offline text commands: time, system information, help, allowlisted apps and HTTP/HTTPS websites.
 - Optional Groq-powered conversation and structured multi-action plans. Network and filesystem work run in background threads.
 - Launch Notepad, Calculator, Paint, File Explorer and VS Code, or open a locally configured project.
@@ -33,6 +33,21 @@ To enable file actions, set `ASSISTANT_ROOT` to one existing absolute folder tha
 
 To save optional projects, copy `settings.example.json` to `settings.local.json`, substitute your own project folder paths, and restart. You can then type e.g. `open project example project`. Local settings are ignored by Git.
 
+### Using the launcher
+
+Click the waveform or press Ctrl+Alt+Space. Enter submits. Shift+Enter adds
+another command (up to five actions). Chat toggles the panel above the bar.
+Tab moves between controls, Space activates buttons, Escape or Hide returns
+to the pill and Ctrl+Q or Exit quits. A failed hotkey registration leaves the
+pill clickable. The primary Windows work area sets the bottom edge. Tk uses
+a transparent corner colour and window opacity where available, with solid
+fallbacks. There is no acrylic blur or idle animation.
+
+Optional environment settings (restart after changes)
+
+- `ASSISTANT_REDUCED_MOTION=1` skips the short expansion. Windows animation preferences also apply.
+- `ASSISTANT_HISTORY=1` saves the latest 12,000 displayed characters, including file names and results, in plaintext in ignored `logs/chat.txt`. Default off. Use Chat → Settings → Clear history while idle to erase the saved transcript and reset chat. Turning history off leaves the previous file on disk.
+
 ### Try it
 
 - `help` — view supported local commands
@@ -40,7 +55,14 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 - `open notepad` — asks before launching
 - `open https://example.com` — asks before opening in your browser
 - `open project example project` — asks before opening the configured folder
-- With AI and file settings enabled: "find PDFs with report in the name", "create a folder called Notes", or "copy report.txt into Notes"
+- `find report`, `find *.pdf`, `open folder Notes`, `open file Notes/report.txt`
+- `create folder Notes`, `copy report.txt to Notes`, `move draft.txt to Notes`, `rename Notes/draft.txt to final.txt`. Use paths relative to the approved root. Spaces are allowed. Avoid the separator “ to ” inside names.
+- `ai: Explain how to organize a project` sends just this prompt with the action instructions and schema. Configured projects are local commands only.
+
+Review the full list before a multi-step plan begins. Each launch or change then
+has its own approval. Cancel drops all remaining steps. Stop requests cancellation
+of a search or copy, or ignores an in-flight AI reply. Requests already transmitted
+cannot be recalled. Completed changes remain in place.
 
 ## Design
 
@@ -48,7 +70,7 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Privacy and limitations
 
-The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. No persistent chat history is created. Only one local folder is enabled for file actions; the application folder, links/junctions, recognized credential extensions and settings files are refused. File names returned by local search are displayed locally, not included in the action-result summary sent to Groq. With AI enabled, typed messages and recent conversation context may be sent to Groq, so do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
+The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, recognized credential extensions and settings files are refused. Local results and prior chat are excluded from Groq requests. Only the text after an explicit ai: prefix is submitted with the system instructions and schema. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
 
 ## Tests
 
@@ -57,7 +79,5 @@ The AI only proposes actions; it cannot directly execute them. No arbitrary shel
 ```
 
 The unit suite uses mock launches, mock browser calls and temporary directories; no API key, live network calls or personal files are needed. GitHub Actions runs the suite on Windows and Linux. The actual launcher and Windows hotkey must be exercised on a Windows desktop.
-
-Later ideas (not part of v0.1): local history and additional settings, richer system information and optional packaging. Higher-risk desktop controls require their own explicit safety design.
 
 Built with Python and Tkinter.

@@ -1,0 +1,76 @@
+import sys
+import time
+import unittest
+from unittest.mock import patch
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows launcher")
+class LauncherTests(unittest.TestCase):
+    def test_entry_point(self):
+        import main
+        from ui.dock import bounds
+        windows = []
+        original = main.AssistantWindow
+        errors = []
+
+        def build(root):
+            root.report_callback_exception = lambda kind, exc, tb: errors.append(exc)
+            window = original(root)
+            windows.append(window)
+            return window
+
+        def exercise(root):
+            w = windows[0]
+
+            def wait(predicate):
+                deadline = time.monotonic() + 6
+                while time.monotonic() < deadline:
+                    root.update()
+                    if errors:
+                        raise errors[0]
+                    if predicate():
+                        return
+                    time.sleep(.02)
+                self.fail("Launcher timed out")
+
+            try:
+                root.update()
+                left, _, right, bottom = bounds(root)
+                self.assertLess(root.winfo_y() + root.winfo_height(), bottom)
+                self.assertAlmostEqual(root.winfo_x() + root.winfo_width()/2,
+                                       (left+right)/2, delta=2)
+                w.button.event_generate("<Button-1>")
+                wait(lambda: w.input.entry.winfo_ismapped())
+                self.assertFalse(w.panel.winfo_ismapped())
+                w.input.entry.insert("1.0", "time")
+                w.input.entry.focus_force()
+                root.update()
+                w.input.entry.event_generate("<Return>")
+                wait(lambda: w.input.enabled)
+                self.assertIn("It is ", w.chat.text.get("1.0", "end"))
+                w.handle_message("open notepad")
+                wait(lambda: w.approval.winfo_ismapped())
+                w.answer(False)
+                wait(lambda: w.input.enabled)
+                self.assertIn("Cancelled", w.chat.text.get("1.0", "end"))
+                with patch.object(w.ai, "ask", return_value='{"reply":"ok","actions":[]}') as ask:
+                    w.handle_message("unknown private.txt")
+                    wait(lambda: w.input.enabled)
+                    ask.assert_not_called()
+                    w.handle_message("ai: hello")
+                    wait(lambda: w.input.enabled)
+                    ask.assert_called_once()
+                    self.assertNotIn("private.txt", str(ask.call_args))
+                    self.assertEqual(ask.call_args.args[0][-1]["content"], "hello")
+                w.toggle_visibility()
+                root.update()
+                self.assertTrue(w.button.winfo_ismapped())
+            finally:
+                root.destroy()
+
+        with patch.object(main, "AssistantWindow", build), patch.object(
+                main.tk.Tk, "mainloop", exercise), patch.object(
+                main.config, "SAVE_HISTORY", False), patch.object(
+                main.GlobalHotkey, "start", return_value=True), patch.object(
+                main.GlobalHotkey, "stop"):
+            main.main()

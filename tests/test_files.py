@@ -110,6 +110,8 @@ class FileTests(unittest.TestCase):
         plan = Plan(json.dumps({"reply": "ok", "actions": [
             {"action": "create_folder", "path": "made"},
             {"action": "move_item", "source": "a.txt", "destination": "made"}]}))
+        self.assertIn("Start this plan", plan.advance())
+        plan.answer(True)
         self.assertIn("made", plan.advance())
         self.assertFalse((self.root / "made").exists())
         plan.answer(True)

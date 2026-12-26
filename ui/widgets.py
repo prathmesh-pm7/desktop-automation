@@ -9,6 +9,11 @@ class IconButton(tk.Label):
     def __init__(self, parent, name, command, background=config.BG, size=28):
         super().__init__(parent, bg=background, width=size, height=size,
                          cursor="hand2", bd=0)
+        self.configure(takefocus=True)
+        self.bind("<FocusIn>", lambda e: self._show(config.ACCENT, config.HOVER))
+        self.bind("<FocusOut>", lambda e: self._show(config.MUTED, self.base))
+        self.bind("<space>", lambda e: self.enabled and self.command())
+        self.bind("<Return>", lambda e: self.enabled and self.command())
         self.name, self.command, self.base = name, command, background
         self.enabled = True
         self._show(config.MUTED, background)

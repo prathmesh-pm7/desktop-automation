@@ -49,7 +49,7 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Using the launcher
 
-The orb shimmers briefly on appearance, hover and request activity. The light trails stop after one sweep. Windows reduced motion or `ASSISTANT_REDUCED_MOTION=1` disables the effect.
+The orb shimmers briefly on appearance, hover and request activity. The light trails stop after one sweep. Orbit follows Windows animation preferences by default. Use `python main.py --motion` to enable animations just for this launch. `ASSISTANT_REDUCED_MOTION=1` always disables them.
 
 Click the multicolour orb or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
 another command (up to five actions). Chat toggles the panel above the bar.

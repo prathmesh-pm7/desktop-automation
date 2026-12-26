@@ -65,12 +65,12 @@ OPENABLE = {".txt", ".md", ".pdf", ".docx", ".xlsx", ".pptx", ".csv", ".png",
 SKIP_FOLDERS = {".git", "node_modules", "venv", ".venv", "__pycache__"}
 MAX_RESULTS = 50
 
-# Global shortcut (Windows codes). Ctrl+Alt+Space by default.
+# Global shortcut (Windows codes). Ctrl+Alt+J by default.
 MOD_ALT = 0x0001
 MOD_CONTROL = 0x0002
 HOTKEY_MODIFIERS = MOD_CONTROL | MOD_ALT
-HOTKEY_KEY = 0x20  # Space bar
-HOTKEY_LABEL = "Ctrl+Alt+Space"
+HOTKEY_KEY = ord("J")
+HOTKEY_LABEL = "Ctrl+Alt+J"
 POLL_MS = 100      # how often the UI checks for a hotkey press
 
 # Sizes in pixels
@@ -82,10 +82,10 @@ SCREEN_MARGIN = 20
 TASKBAR_SPACE = 60
 
 # Colours (dark theme). A light theme would only need to change these.
-BG = "#0c1724"          # window
-SURFACE = "#132638"     # input, cards, your messages
-HOVER = "#2a2b32"
-BORDER = "#31333b"
+BG = "#0b1521"          # window
+SURFACE = "#122435"     # input, cards, your messages
+HOVER = "#1b3549"
+BORDER = "#25445c"
 TEXT = "#ececef"
 MUTED = "#a1b8cb"
 ACCENT = "#65e3f5"      # cyan, used sparingly

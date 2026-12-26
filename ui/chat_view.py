@@ -15,7 +15,7 @@ class ChatView(tk.Frame):
             self, wrap="word", state="disabled", bg=config.BG, fg=config.TEXT,
             font=config.FONT, relief="flat", highlightthickness=0, bd=0,
             padx=16, pady=10, width=1, height=1, spacing2=3, cursor="arrow",
-            selectbackground="#44406b", yscrollcommand=self._scrolled)
+            selectbackground="#235679", yscrollcommand=self._scrolled)
         self.text.pack(side="left", fill="both", expand=True)
         # A thin position marker instead of the bulky Windows scrollbar.
         self.marker = tk.Frame(self, bg=config.BORDER, width=3)
@@ -37,16 +37,16 @@ class ChatView(tk.Frame):
         tag("notice", foreground=config.MUTED, font=config.FONT_SMALL,
             lmargin2=14, spacing3=2)
         tag("gap", font=("Segoe UI", 5))
-        tag("title", font=config.FONT_TITLE, justify="center", spacing1=90,
+        tag("title", font=config.FONT_TITLE, justify="center", spacing1=44,
             spacing3=8)
         tag("hint", foreground=config.MUTED, justify="center", spacing3=4)
 
     def clear(self):
         """Empty the view and show the welcome text."""
         self.empty = True
-        self._write(("What can I do for you?\n", "title"),
-                    ("Open apps, find files or visit a website.\n", "hint"),
-                    (f"{config.HOTKEY_LABEL} shows or hides me.\n", "hint"),
+        self._write(("What would you like to do?\n", "title"),
+                    ("Try “open calculator” or ask a question.\n", "hint"),
+                    (f"{config.HOTKEY_LABEL} toggles the launcher.\n", "hint"),
                     replace=True)
 
     def add_message(self, sender, message):

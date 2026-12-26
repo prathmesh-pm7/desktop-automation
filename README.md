@@ -4,7 +4,7 @@ A lightweight, floating Windows desktop productivity assistant. Type commands in
 
 ## Features
 
-- Always-on-top, bottom-center glass pill with a command bar, expandable chat and a `Ctrl+Alt+Space` expand/collapse shortcut.
+- Always-on-top, bottom-center glass pill with a command bar, expandable chat and a `Ctrl+Alt+J` expand/collapse shortcut.
 - Offline text commands: time, system information, help, allowlisted apps and HTTP/HTTPS websites.
 - Optional Groq-powered conversation and structured multi-action plans. Network and filesystem work run in background threads.
 - Launch Notepad, Calculator, Paint, File Explorer and VS Code, or open a locally configured project.
@@ -35,10 +35,10 @@ To save optional projects, copy `settings.example.json` to `settings.local.json`
 
 ### Using the launcher
 
-Click the waveform or press Ctrl+Alt+Space. Enter submits. Shift+Enter adds
+Click the waveform or press Ctrl+Alt+J. Enter submits. Shift+Enter adds
 another command (up to five actions). Chat toggles the panel above the bar.
 Tab moves between controls, Space activates buttons, Escape or Hide returns
-to the pill and Ctrl+Q or Exit quits. A failed hotkey registration leaves the
+to the pill and Ctrl+Q or Exit in the chat header quits. A failed hotkey registration leaves the
 pill clickable. The primary Windows work area sets the bottom edge. Tk uses
 a transparent corner colour and window opacity where available, with solid
 fallbacks. There is no acrylic blur or idle animation.
@@ -57,7 +57,7 @@ Optional environment settings (restart after changes)
 - `open project example project` — asks before opening the configured folder
 - `find report`, `find *.pdf`, `open folder Notes`, `open file Notes/report.txt`
 - `create folder Notes`, `copy report.txt to Notes`, `move draft.txt to Notes`, `rename Notes/draft.txt to final.txt`. Use paths relative to the approved root. Spaces are allowed. Avoid the separator “ to ” inside names.
-- `ai: Explain how to organize a project` sends just this prompt with the action instructions and schema. Configured projects are local commands only.
+- `Explain how to organize a project` offers **Ask Groq** or **Cancel**. Ask Groq sends only the displayed request with the action instructions and schema. Configured projects are local commands only.
 
 Review the full list before a multi-step plan begins. Each launch or change then
 has its own approval. Cancel drops all remaining steps. Stop requests cancellation
@@ -70,7 +70,7 @@ cannot be recalled. Completed changes remain in place.
 
 ### Privacy and limitations
 
-The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, recognized credential extensions and settings files are refused. Local results and prior chat are excluded from Groq requests. Only the text after an explicit ai: prefix is submitted with the system instructions and schema. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
+The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, recognized credential extensions and settings files are refused. Local results and prior chat are excluded from Groq requests. Unrecognized requests stay local until you choose Ask Groq. The optional legacy `ai:` prefix still sends directly. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
 
 ## Tests
 

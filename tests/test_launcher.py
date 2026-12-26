@@ -35,6 +35,8 @@ class LauncherTests(unittest.TestCase):
 
             try:
                 root.update()
+                self.assertEqual(main.config.HOTKEY_KEY, ord("J"))
+                self.assertEqual(main.config.HOTKEY_LABEL, "Ctrl+Alt+J")
                 left, _, right, bottom = bounds(root)
                 self.assertLess(root.winfo_y() + root.winfo_height(), bottom)
                 self.assertAlmostEqual(root.winfo_x() + root.winfo_width()/2,
@@ -55,9 +57,14 @@ class LauncherTests(unittest.TestCase):
                 self.assertIn("Cancelled", w.chat.text.get("1.0", "end"))
                 with patch.object(w.ai, "ask", return_value='{"reply":"ok","actions":[]}') as ask:
                     w.handle_message("unknown private.txt")
-                    wait(lambda: w.input.enabled)
+                    wait(lambda: w.cloud.winfo_ismapped())
                     ask.assert_not_called()
-                    w.handle_message("ai: hello")
+                    w.choose_cloud(False)
+                    self.assertTrue(w.input.enabled)
+                    ask.assert_not_called()
+                    w.handle_message("hello")
+                    wait(lambda: w.cloud.winfo_ismapped())
+                    w.ask_button.invoke()
                     wait(lambda: w.input.enabled)
                     ask.assert_called_once()
                     self.assertNotIn("private.txt", str(ask.call_args))

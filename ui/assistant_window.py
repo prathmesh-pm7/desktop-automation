@@ -86,12 +86,19 @@ class AssistantWindow:
         self.panel = tk.Frame(self.root, bg=config.BG, highlightthickness=1,
                               highlightbackground=config.BORDER,
                               highlightcolor=config.BORDER)
-        self.bar = tk.Frame(self.root, bg=config.BG)
-        for label, command in (("Exit", self.quit), ("Hide", self.collapse),
-                               ("Chat", self.toggle_chat)):
-            text_button(self.bar, label, command).pack(side="right", padx=2)
-        self.input = CommandInput(self.bar, self.handle_message)
-        self.input.pack(fill="x", expand=True, pady=(8, 0))
+        self.bar = dock.Glass(self.root, bg=self.key, highlightthickness=0)
+        self.bar.bind("<Configure>", lambda e: self.bar.draw(
+            e.width, e.height, "#397c98", bar=True))
+        row = tk.Frame(self.bar, bg=config.BG)
+        row.pack(fill="x", padx=23, pady=11)
+        for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat)):
+            button = text_button(row, label, command)
+            button.config(padx=9, font=config.FONT_SMALL)
+            button.pack(side="right", padx=2)
+        tk.Label(row, text="✦", fg=config.ACCENT, bg=config.BG,
+                 font=("Segoe UI Symbol", 15)).pack(side="left", padx=(1, 6))
+        self.input = CommandInput(row, self.handle_message)
+        self.input.pack(fill="x", expand=True)
         self.input.bind("<Configure>", lambda e: self.resize_bar())
         self.input.entry.bind("<Configure>", lambda e: self.resize_bar(), add="+")
         self.bar.pack(side="bottom", fill="x")
@@ -104,11 +111,23 @@ class AssistantWindow:
         self.activity.pack(side="left", fill="x", expand=True, padx=16)
         self.stop_button = text_button(self.progress, "Stop", self.stop)
 
+        self.cloud = tk.Frame(self.panel, bg=config.SURFACE)
+        self.prompt = None
+        self.ask_button = text_button(self.cloud, "Ask Groq", lambda: self.choose_cloud(True), True)
+        self.ask_button.pack(side="right", padx=8, pady=10)
+        text_button(self.cloud, "Cancel", lambda: self.choose_cloud(False)).pack(side="right")
+        tk.Label(self.cloud, text="Send this message to Groq?", bg=config.SURFACE,
+                 fg=config.TEXT, font=config.FONT, wraplength=190).pack(side="left", padx=10)
         self._build_approval_card()
         self.body = tk.Frame(self.panel, bg=config.BG)
         self.body.pack(side="top", fill="both", expand=True)
         self.chat = ChatView(self.body)
         self.chat.pack(fill="both", expand=True)
+        self.quick = tk.Frame(self.body, bg=config.BG)
+        for label, command in (("Time", "time"), ("System info", "system info"), ("Help", "help")):
+            text_button(self.quick, label, lambda c=command: self.handle_message(c)).pack(
+                side="left", padx=4)
+        self.quick.pack(side="bottom", pady=14, before=self.chat)
         self._build_settings()
         self._build_grip()
 
@@ -119,7 +138,8 @@ class AssistantWindow:
                         image=icons.icon("mark", 26, config.ACCENT, config.BG))
         logo.pack(side="left", padx=(14, 8), pady=12)
 
-        for name, command in (("close", self.quit), ("collapse", self.collapse),
+        text_button(header, "Exit", self.quit).pack(side="right", padx=10)
+        for name, command in (("collapse", self.collapse),
                               ("settings", self.toggle_settings),
                               ("new", self.new_conversation)):
             button = IconButton(header, name, command)
@@ -216,6 +236,7 @@ class AssistantWindow:
         if not self.input.enabled:
             return  # wait until the current request has finished
         self.chat.clear()
+        self.quick.pack(side="bottom", pady=14, before=self.chat)
         try:
             self.history.unlink(missing_ok=True)
         except OSError:
@@ -258,28 +279,53 @@ class AssistantWindow:
 
     # --- messages ---------------------------------------------------------
     def handle_message(self, message):
+        if not self.input.enabled:
+            return
+        self.quick.pack_forget()
         self.settings.place_forget()
         if self.expanded:
             self.show_chat()
         self.chat.add_message("You", message)
         self.input.set_enabled(False)
         self.new_button.set_enabled(False)
-        self.set_status("Understanding request\u2026", "busy")
+        direct = message[:3].lower() == "ai:"
+        if not direct and offline_plan(message) is None:
+            self.prompt = message
+            self.cloud.pack(side="bottom", fill="x", padx=12, pady=8, before=self.body)
+            self.set_status("Local • Waiting for permission", "wait")
+            return
+        self.start_request(message, direct)
+
+    def choose_cloud(self, approved):
+        if self.prompt is None:
+            return
+        message, self.prompt = self.prompt, None
+        self.cloud.pack_forget()
+        if approved:
+            self.start_request(message, True)
+        else:
+            self._finish("Kept on this device.", failed=False)
+        if self.expanded:
+            self.input.focus()
+
+    def start_request(self, message, cloud):
+        self.set_status("Asking Groq…" if cloud else "Working locally…", "busy")
         self._show_activity("Thinking\u2026")
         self.stop_button.pack(side="right", padx=12)
         self.replies = queue.Queue()
-        threading.Thread(target=self._ask_ai, args=(message, self.replies),
+        threading.Thread(target=self._ask_ai, args=(message, self.replies, cloud),
                          daemon=True).start()
         self.root.after(config.POLL_MS, self._check_reply, self.replies)
 
-    def _ask_ai(self, message, replies):
+    def _ask_ai(self, message, replies, cloud):
         try:
-            raw = offline_plan(message)
-            if raw is None:
-                prompt = message[3:].strip()
-                if message[:3].lower() != "ai:" or not prompt:
-                    raise AIError("Unsupported command. Type help or use ai: followed by a prompt to send it to Groq.")
+            if cloud:
+                prompt = message[3:].strip() if message[:3].lower() == "ai:" else message
+                if not prompt:
+                    raise AIError("Enter a question first.")
                 raw = self.ai.ask(Conversation().build_messages(prompt), response_format())
+            else:
+                raw = offline_plan(message)
             replies.put((message, raw, Plan(raw), None))
         except (AIError, PlanError) as error:
             replies.put((message, None, None, str(error)))
@@ -417,7 +463,7 @@ class AssistantWindow:
 
     def resize_bar(self):
         if self.expanded and not self.panel.winfo_manager() and self.animation is None:
-            self.layout(self.size[0], max(int(68*self.scale), self.bar.winfo_reqheight()))
+            self.layout(self.size[0], max(64, self.bar.winfo_reqheight()))
 
     def expand(self):
         if self.expanded:

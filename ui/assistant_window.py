@@ -39,7 +39,7 @@ class AssistantWindow:
         self.size = (config.CHAT_WIDTH, 490)
         self.kind, self.hovering, self._status_timer = "ready", False, None
 
-        root.title("Desktop Assistant")
+        root.title("Iris")
         root.overrideredirect(True)          # no Windows title bar
         root.attributes("-topmost", True)    # stay above other windows
         self.key = icons.KEY_COLOUR
@@ -156,7 +156,7 @@ class AssistantWindow:
         self.link.pack(side="right", padx=7)
         names = tk.Frame(header, bg=config.BG)
         names.pack(side="left", fill="x", expand=True)
-        title = tk.Label(names, text="Orbit", bg=config.BG, fg=config.TEXT,
+        title = tk.Label(names, text="Iris", bg=config.BG, fg=config.TEXT,
                          font=config.FONT_BOLD, anchor="w", pady=0)
         title.pack(fill="x")
         self.status = tk.Label(names, bg=config.BG, fg=config.MUTED, pady=0,

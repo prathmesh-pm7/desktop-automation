@@ -1,4 +1,4 @@
-# Desktop Assistant
+# Iris
 
 A floating command bar for Windows built with Python and Tkinter. Press **Ctrl+Alt+J**, type `open notepad` and review the proposed launch. The built-in commands work offline. Groq is optional.
 

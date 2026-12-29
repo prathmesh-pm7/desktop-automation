@@ -1,5 +1,7 @@
 # Iris
 
+[Iris for Windows](https://irisbyprathmesh.vercel.app/)
+
 A floating command bar for Windows built with Python and Tkinter. Press **Ctrl+Alt+J**, type `open notepad` and review the proposed launch. The built-in commands work offline. Groq is optional.
 
 [Run on Windows](#run-on-windows) · [Command examples](#try-it) · [File access](#optional-ai-and-file-settings) · [Privacy](#privacy-and-limitations) · [Tests](#tests)

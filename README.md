@@ -58,7 +58,7 @@ py -m venv .venv
 
 ### Optional AI and file settings
 
-Copy `.env.example` to `.env` and edit it locally. Never commit this file. Add a Groq API key only if you want natural-language requests beyond the built-in commands; `GROQ_MODEL` selects the model your account supports.
+Copy `.env.example` to `.env` and edit it locally. Never commit this file. Optional cloud AI requires your own eligible provider account according to its terms. If eligible, add a Groq API key only if you want natural-language requests beyond the built-in commands; `GROQ_MODEL` selects the model your account supports.
 
 To enable file actions, set `ASSISTANT_ROOT` to one existing absolute folder that you own. Choose a narrow folder intended for assistant use, not an entire drive, sensitive directories or the application installation. File actions are disabled until a root is configured.
 
@@ -95,7 +95,18 @@ Optional environment settings (restart after changes)
 
 ### Privacy and limitations
 
-The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, recognized credential extensions and settings files are refused. Local results and prior chat are excluded from Groq requests. Unrecognized requests stay local until you choose Ask Groq. The optional legacy `ai:` prefix still sends directly. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
+The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, Windows reparse points, hard-linked files, recognized credential names/extensions and settings files are refused. Changes are checked again at approval time and rejected if the displayed destination changes. Local results and prior chat are excluded from Groq requests. Unrecognized requests stay local until you choose Ask Groq. Even the optional `ai:` prefix requires separate confirmation before sending your message. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
+
+### Owner access
+
+Iris has no hosted backend, shared administrator account, remote-control API,
+or network listener. It uses your current Windows session and the file permissions
+of that OS account. There is no elevated admin mode. Google OAuth would not
+protect a desktop process or its files from another process running as the same
+Windows account, so Iris deliberately does not require a Google sign-in to run.
+The local owner can edit configuration; AI-generated plans cannot do that.
+Use a password-protected Windows account, lock your computer when unattended,
+keep Windows and its document viewers updated, and never run Iris as administrator.
 
 ## Tests
 

@@ -1,6 +1,5 @@
 """The floating launcher and the assistant window it expands into."""
 import queue
-import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -10,7 +9,7 @@ from ai.action_parser import PlanError, response_format
 from ai.groq_client import AIError, GroqClient
 from ai.prompt_manager import Conversation
 from ai.offline import offline_plan
-from automation import files
+from automation import files, applications
 from core.assistant import Plan
 from ui import dock, icons, connection
 from ui.chat_view import ChatView
@@ -197,6 +196,7 @@ class AssistantWindow:
                                                           pady=(14, 8))
         for label, value in (("Show or hide", config.HOTKEY_LABEL),
                              ("Model", config.MODEL),
+                             ("Account security", "Local Windows user · no network administration"),
                              ("File folders", "\n".join(config.APPROVED_FOLDERS) or "Not configured")):
             tk.Label(self.settings, text=label, bg=config.BG, fg=config.MUTED,
                      font=config.FONT_SMALL, anchor="w").pack(fill="x", padx=18)
@@ -265,7 +265,10 @@ class AssistantWindow:
 
     def edit_config(self):
         if sys.platform == "win32":
-            subprocess.Popen(["notepad.exe", str(config.APP_FOLDER / "config.py")])
+            try:
+                applications.edit_config()
+            except OSError:
+                self.chat.add_notice("Could not open the configured Notepad.")
 
     # --- status -----------------------------------------------------------
     def set_status(self, text, kind, revert=False):
@@ -297,13 +300,12 @@ class AssistantWindow:
         self.chat.add_message("You", message)
         self.input.set_enabled(False)
         self.new_button.set_enabled(False)
-        direct = message[:3].lower() == "ai:"
-        if not direct and offline_plan(message) is None:
+        if offline_plan(message) is None or message[:3].lower() == "ai:":
             self.prompt = message
             self.cloud.pack(side="bottom", fill="x", padx=12, pady=8, before=self.body)
             self.set_status("Local • Waiting for permission", "wait")
             return
-        self.start_request(message, direct)
+        self.start_request(message, False)
 
     def choose_cloud(self, approved):
         if self.prompt is None:
@@ -440,6 +442,8 @@ class AssistantWindow:
             self.current[2].stopped = True
             files.cancel.set()
         elif not self.input.enabled:
+            self.prompt = None
+            self.cloud.pack_forget()
             self.replies = None
             self.progress.pack_forget()
             self._finish("Request cancelled. Any pending reply will be ignored.", failed=False)

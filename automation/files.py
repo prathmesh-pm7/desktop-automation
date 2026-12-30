@@ -1,5 +1,6 @@
 """File actions, limited to approved folders. Nothing is overwritten or deleted."""
 import os
+import stat
 import threading
 from pathlib import Path
 
@@ -7,8 +8,8 @@ import config
 
 cancel = threading.Event()  # set by the Stop button
 
-RESERVED = {"con", "prn", "aux", "nul"} | {
-    f"{p}{n}" for p in ("com", "lpt") for n in range(1, 10)}
+RESERVED = {"con", "prn", "aux", "nul", "conin$", "conout$"} | {
+    f"{p}{n}" for p in ("com", "lpt") for n in "123456789¹²³"}
 
 
 class FileError(Exception):
@@ -29,9 +30,11 @@ def _roots():
     roots = [Path(folder).expanduser() for folder in config.APPROVED_FOLDERS]
     if not roots or any(not folder.is_absolute() or not folder.is_dir() for folder in roots):
         raise FileError("Set ASSISTANT_ROOT to an existing absolute folder in .env first")
+    if any(_link(item) for folder in roots for item in (folder, *folder.parents)):
+        raise FileError("Choose a folder without links or reparse points")
     resolved = [folder.resolve() for folder in roots]
     if any(root == Path(root.anchor) or _inside(root, Path(config.APP_FOLDER).resolve())
-           for root in resolved):
+           or any(_protected_name(part) for part in root.parts) for root in resolved):
         raise FileError("Choose a narrower folder outside the assistant installation")
     return resolved
 
@@ -42,12 +45,25 @@ def _inside(path, folder):
 def _protected_name(name):
     lower = name.casefold()
     return (lower == ".git" or lower.startswith(".env")
-            or lower == "settings.local.json" or lower in {"credentials.json", "secrets.json"}
+            or lower in {"settings.local.json", ".ssh", ".aws", ".azure",
+                         ".kube", ".gnupg", ".git-credentials", ".npmrc",
+                         ".pypirc", ".netrc", "_netrc", "credentials.json",
+                         "secrets.json", "id_rsa", "id_ed25519", "id_ecdsa"}
+            or lower.startswith(("client_secret", "credentials."))
             or Path(name).suffix.casefold() in {".pem", ".key", ".pfx", ".p12"})
 
 
 def _link(path):
-    return path.is_symlink() or getattr(os.path, "isjunction", lambda p: False)(path)
+    # lstat checks the object itself; include all Windows reparse points, not
+    # just symbolic links and junctions. Hard links have no canonical target.
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (stat.S_ISLNK(info.st_mode)
+            or bool(getattr(info, "st_file_attributes", 0)
+                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+            or (stat.S_ISREG(info.st_mode) and info.st_nlink > 1))
 
 
 def resolve(text):
@@ -56,10 +72,14 @@ def resolve(text):
             or text.startswith(("\\\\", "//"))):
         raise FileError("that path isn't allowed")
     typed = Path(text)
+    # Reject drive-relative and rooted-without-drive Windows forms. They
+    # depend on ambient current-directory state rather than the chosen root.
+    if os.name == "nt" and typed.anchor and not typed.is_absolute():
+        raise FileError("use a full absolute path or a relative path")
     for part in typed.parts[1 if typed.anchor else 0:]:
         # Windows treats these specially, so they could disguise a target.
-        if part != ".." and (":" in part or part.endswith((".", " "))
-                             or part.split(".")[0].lower() in RESERVED):
+        if part != ".." and (any(c in part for c in ':*?"<>|') or part.endswith((".", " "))
+                             or part.split(".")[0].rstrip().casefold() in RESERVED):
             raise FileError(f"'{part}' is not an allowed name")
     roots = _roots()
     if any(_protected_name(part) for part in typed.parts):
@@ -67,7 +87,7 @@ def resolve(text):
     candidate = roots[0] / typed
     # Reject links/junctions rather than opening an indirection.
     if any(_link(item) for item in (candidate, *candidate.parents)):
-        raise FileError("links and junctions aren't allowed")
+        raise FileError("links, hard links and reparse points aren't allowed")
     path = candidate.resolve()
     if not any(_inside(path, root) for root in roots):
         raise FileError("that is outside your approved folders")
@@ -113,8 +133,10 @@ def target(source, destination):
 
 
 def check_name(name):
-    if name in ("", ".", "..") or any(c in name for c in '\\/:*?"<>|'):
-        raise FileError("the new name must be a plain file or folder name")
+    if (name in ("", ".", "..") or len(name) > 250 or not name.isprintable()
+            or name.endswith((".", " ")) or name.split(".")[0].rstrip().casefold() in RESERVED
+            or _protected_name(name) or any(c in name for c in '\\/:*?"<>|')):
+        raise FileError("the new name must be a safe, plain file or folder name")
 
 
 # --- actions -----------------------------------------------------------------
@@ -169,11 +191,14 @@ def create_folder(path):
     return Report(f"Created {full}", "create_folder: done")
 
 
-def copy_file(source, destination):
+def copy_file(source, destination, *, exact_destination=None):
     start = _existing(source)
     if not start.is_file():
         raise FileError("I can only copy single files for now")
-    end = _free(target(source, destination))
+    # Approval dispatch supplies the absolute target it displayed. It must
+    # never acquire "copy into a directory" meaning after approval.
+    end = _free(resolve(exact_destination) if exact_destination is not None
+                else target(source, destination))
     complete = False
     with open(start, "rb") as reader, open(end, "xb") as writer:  # x: never replace
         try:
@@ -200,8 +225,10 @@ def _rename(start, end):
         raise FileError(f"Windows couldn't do it: {error.strerror}")
 
 
-def move_item(source, destination):
-    start, end = _movable(source), target(source, destination)
+def move_item(source, destination, *, exact_destination=None):
+    start = _movable(source)
+    end = (resolve(exact_destination) if exact_destination is not None
+           else target(source, destination))
     _rename(start, end)
     return Report(f"Moved to {end}", "move_item: done")
 

@@ -1,5 +1,6 @@
 """Run with: python -m unittest   (no internet or API key needed)"""
 import json
+import os
 import unittest
 from unittest.mock import patch
 
@@ -74,6 +75,13 @@ class ApprovalTests(unittest.TestCase):
         p.answer(False)
         browser.assert_called_once()
 
+    def test_truthy_non_boolean_is_not_approval(self, browser):
+        p = plan(web("https://a.com"))
+        p.advance()
+        p.answer("true")
+        browser.assert_not_called()
+        self.assertIn("Cancelled", p.results[0])
+
     def test_duplicates_run_once(self, browser):
         p = plan(web("https://a.com"), web("https://a.com"))
         self.assertEqual(len(p.pending), 1)
@@ -104,6 +112,18 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(popen.call_count, 1)
         p.answer(True)
         self.assertEqual(popen.call_count, 2)
+        self.assertFalse(popen.call_args.kwargs["shell"])
+
+    def test_launch_does_not_inherit_api_keys(self, popen, *_):
+        from automation.applications import open_app
+        with patch.dict(os.environ, {"GROQ_API_KEY": "fake", "OPENAI_API_KEY": "fake",
+                                     "GITHUB_TOKEN": "fake", "DATABASE_URL": "fake",
+                                     "USERPROFILE": "example"}):
+            open_app("notepad")
+        env = popen.call_args.kwargs["env"]
+        for key in ("GROQ_API_KEY", "OPENAI_API_KEY", "GITHUB_TOKEN", "DATABASE_URL"):
+            self.assertNotIn(key, env)
+        self.assertEqual(env["USERPROFILE"], "example")
         self.assertFalse(popen.call_args.kwargs["shell"])
 
     def test_missing_app_is_reported(self, popen, isfile, isdir):

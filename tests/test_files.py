@@ -1,5 +1,7 @@
 """File safety tests. They only touch a temporary folder."""
 import json
+import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -123,3 +125,68 @@ class FileTests(unittest.TestCase):
         with self.assertRaises(PlanError):
             Plan(json.dumps({"reply": "ok", "actions": [
                 {"action": "create_folder", "path": "../outside/x"}]}))
+
+
+    def test_hardlinked_credential_is_hidden_and_blocked(self):
+        alias = self.root / "alias.txt"
+        try:
+            os.link(self.root / ".env", alias)
+        except OSError:
+            self.skipTest("hard links unavailable")
+        self.assertNotIn("alias.txt", files.find_files("", ""))
+        for operation in (lambda: files.resolve("alias.txt"),
+                          lambda: files.copy_file("alias.txt", "leaked.txt"),
+                          lambda: files.move_item("alias.txt", "moved.txt")):
+            with self.assertRaises(files.FileError):
+                operation()
+        self.assertFalse((self.root / "leaked.txt").exists())
+        self.assertEqual(alias.read_text(), ".env")
+
+    def test_windows_reparse_point_is_blocked(self):
+        from types import SimpleNamespace
+        info = SimpleNamespace(st_mode=stat.S_IFDIR, st_nlink=1,
+                               st_file_attributes=getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+        with patch.object(Path, "lstat", return_value=info):
+            self.assertTrue(files._link(self.root / "junction"))
+
+    def test_credential_folders_and_names_are_blocked(self):
+        for relative in (".ssh/config", ".aws/credentials", ".kube/config",
+                         ".npmrc", "client_secret_test.json", "id_ed25519", "conin$"):
+            with self.subTest(relative=relative), self.assertRaises(files.FileError):
+                files.resolve(relative)
+
+    def test_different_destination_after_approval_is_refused(self):
+        p = Plan(json.dumps({"reply": "ok", "actions": [
+            {"action": "copy_file", "source": "a.txt", "destination": "new"}]}))
+        original = p.advance()
+        (self.root / "new").mkdir()
+        self.assertEqual(p.advance(), original)  # question is frozen
+        p.answer(True)
+        self.assertIn("failed", p.results[0])
+        self.assertFalse((self.root / "new/a.txt").exists())
+
+    def test_exact_destination_cannot_silently_become_folder(self):
+        (self.root / "new").mkdir()
+        for operation in (files.copy_file, files.move_item):
+            with self.assertRaises(files.FileError):
+                operation("a.txt", "new", exact_destination=str(self.root / "new"))
+        self.assertFalse((self.root / "new/a.txt").exists())
+        self.assertTrue((self.root / "a.txt").exists())
+
+    def test_changed_source_link_after_approval_is_refused(self):
+        p = Plan(json.dumps({"reply": "ok", "actions": [
+            {"action": "copy_file", "source": "a.txt", "destination": "copied.txt"}]}))
+        p.advance()
+        try:
+            os.link(self.root / "a.txt", self.root / "alias.txt")
+        except OSError:
+            self.skipTest("hard links unavailable")
+        p.answer(True)
+        self.assertIn("failed", p.results[0])
+        self.assertFalse((self.root / "copied.txt").exists())
+
+    def test_invalid_rename_targets_are_refused(self):
+        for name in ("name. ", "nul", "COM¹.txt", "file\nname", ".env.production",
+                     "private.key", "foo:bar"):
+            with self.subTest(name=name), self.assertRaises(files.FileError):
+                files.check_name(name)

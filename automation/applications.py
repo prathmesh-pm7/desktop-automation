@@ -19,8 +19,17 @@ def _launch(command):
     # A list with no shell means nothing is ever read as a command line.
     env = dict(os.environ)
     env.pop("ELECTRON_RUN_AS_NODE", None)  # this would stop VS Code opening
-    env.pop("GROQ_API_KEY", None)
-    subprocess.Popen(command, shell=False, env=env)
+    # The apps don't need assistant or cloud-service credentials. Remove
+    # common credential variables as well as Electron's launch-mode override.
+    for name in list(env):
+        upper = name.upper()
+        if (upper.endswith(("_API_KEY", "_TOKEN", "_SECRET", "_PASSWORD", "_PRIVATE_KEY"))
+                or upper in {"GH_TOKEN", "GITHUB_TOKEN", "AWS_ACCESS_KEY_ID",
+                             "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                             "DATABASE_URL", "DIRECT_URL", "SUPABASE_SERVICE_ROLE_KEY"}):
+            env.pop(name, None)
+    subprocess.Popen(command, shell=False, env=env,
+                     cwd=os.path.dirname(command[0]) or None)
 
 
 def open_app(app):
@@ -37,3 +46,8 @@ def open_project(project):
         raise FileNotFoundError(f"The project folder is missing: {folder}")
     _launch([_find("vs code"), folder])
     return f"Asked VS Code to open the {project} project."
+
+
+def edit_config():
+    """Open the owner's configuration explicitly, using the trusted app path."""
+    _launch([_find("notepad"), str(config.APP_FOLDER / "config.py")])

@@ -3,6 +3,7 @@ import os
 import subprocess
 
 import config
+from automation.windows_launch import normal_dll_lookup
 
 
 def _find(app):
@@ -28,8 +29,9 @@ def _launch(command):
                              "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
                              "DATABASE_URL", "DIRECT_URL", "SUPABASE_SERVICE_ROLE_KEY"}):
             env.pop(name, None)
-    subprocess.Popen(command, shell=False, env=env,
-                     cwd=os.path.dirname(command[0]) or None)
+    with normal_dll_lookup():
+        subprocess.Popen(command, shell=False, env=env,
+                         cwd=os.path.dirname(command[0]) or None)
 
 
 def open_app(app):

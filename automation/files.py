@@ -5,6 +5,7 @@ import threading
 from pathlib import Path
 
 import config
+from automation.windows_launch import normal_dll_lookup
 
 cancel = threading.Event()  # set by the Stop button
 
@@ -181,7 +182,8 @@ def open_path(path):
     full = _existing(path)
     if full.is_file() and full.suffix.lower() not in config.OPENABLE:
         raise FileError(f"I don't open {full.suffix or 'that kind of'} files")
-    os.startfile(full)
+    with normal_dll_lookup():
+        os.startfile(full)
     return Report(f"Asked Windows to open {full}", "open_path: requested")
 
 

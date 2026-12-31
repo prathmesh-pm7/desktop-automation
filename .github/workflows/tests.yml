@@ -19,3 +19,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -v
+  windows-portable-test:
+    runs-on: windows-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - run: python -m pip install -r requirements-build.txt
+      - run: python tools/build_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Iris-Windows-x64-test
+          path: dist/Iris-Windows-x64-test.zip
+          if-no-files-found: error
+          retention-days: 14

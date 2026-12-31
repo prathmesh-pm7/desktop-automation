@@ -38,6 +38,7 @@ def connect(window):
     label("Connect Groq", config.ACCENT, config.FONT_TITLE)
     label(f"Model   /   {config.MODEL}", config.MUTED)
     label("Test with a fixed prompt. Your chat and local results stay on this device.")
+    label("Groq cloud services are for eligible users aged 18+. Use your own key.", config.MUTED)
     label("Use the configured key or enter a session key below.", config.MUTED)
     entry = tk.Entry(dialog, show="•", bg=config.SURFACE, fg=config.TEXT,
                      insertbackground=config.ACCENT, relief="flat", font=config.FONT)

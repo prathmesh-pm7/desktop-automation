@@ -11,3 +11,8 @@ logs/
 *.sqlite*
 
 .runtime-packages/
+
+# Generated release candidates (never commit a developer's built app).
+build/
+dist/
+*.spec

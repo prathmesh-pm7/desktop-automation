@@ -4,11 +4,13 @@
 
 A floating command bar for Windows built with Python and Tkinter. Press **Ctrl+Alt+J**, type `open notepad` and review the proposed launch. The built-in commands work offline. Groq is optional.
 
-[Run on Windows](#run-on-windows) · [Command examples](#try-it) · [File access](#optional-ai-and-file-settings) · [Privacy](#privacy-and-limitations) · [Tests](#tests)
+[Run on Windows](#run-on-windows) · [Command examples](#try-it) · [File access](#optional-ai-and-file-settings) · [Privacy Policy](PRIVACY.md) · [Terms & Conditions](TERMS.md) · [Windows release candidate](RELEASE.md) · [Tests](#tests)
 
 ## Run on Windows
 
-With Python 3.12+ and Tkinter installed, open PowerShell in the repository folder and start the local launcher.
+For the unsigned portable Windows x64 test build with Python included, see [release instructions](RELEASE.md).
+
+With Python 3.12+ and Tkinter installed, open PowerShell in the repository folder and start the local launcher from source.
 
 ```powershell
 py main.py
@@ -58,7 +60,7 @@ py -m venv .venv
 
 ### Optional AI and file settings
 
-Copy `.env.example` to `.env` and edit it locally. Never commit this file. Optional cloud AI requires your own eligible provider account according to its terms. If eligible, add a Groq API key only if you want natural-language requests beyond the built-in commands; `GROQ_MODEL` selects the model your account supports.
+Copy `.env.example` to `.env` and edit it locally. Never commit this file. Optional cloud AI requires your own eligible Groq account; Groq currently requires its cloud service users to be 18 or older. If eligible, add a Groq API key only if you want natural-language requests beyond the built-in commands; `GROQ_MODEL` selects the model your account supports.
 
 To enable file actions, set `ASSISTANT_ROOT` to one existing absolute folder that you own. Choose a narrow folder intended for assistant use, not an entire drive, sensitive directories or the application installation. File actions are disabled until a root is configured.
 
@@ -94,6 +96,9 @@ Optional environment settings (restart after changes)
 `ui/` renders the launcher and chat. `ai/` builds requests and parses structured responses, with [ai/offline.py](ai/offline.py) handling the built-in commands locally. `core/` validates the action registry, controls approval and dispatch, and `automation/` runs the narrowly scoped Windows operations.
 
 ### Privacy and limitations
+
+Read the full [Privacy Policy](PRIVACY.md) and [Terms and Conditions](TERMS.md) online or offline inside Chat → Settings → Privacy & terms.
+
 
 The AI only proposes actions; it cannot directly execute them. No arbitrary shell commands, background screen recording, screenshots, simulated keyboard/mouse input, network control, remote control, automated account login or file deletion are supported. Persistent history is opt-in. Only one local folder is enabled for file actions; the application folder, links/junctions, Windows reparse points, hard-linked files, recognized credential names/extensions and settings files are refused. Changes are checked again at approval time and rejected if the displayed destination changes. Local results and prior chat are excluded from Groq requests. Unrecognized requests stay local until you choose Ask Groq. Even the optional `ai:` prefix requires separate confirmation before sending your message. Do not paste credentials or sensitive data into chat. The approval checks are a useful safeguard but **not an OS security sandbox**; do not configure folders that contain files you cannot risk moving or exposing.
 

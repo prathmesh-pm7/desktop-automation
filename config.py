@@ -4,10 +4,14 @@ import os
 import sys
 from pathlib import Path
 
-APP_FOLDER = Path(__file__).resolve().parent
-# Optional application-local SDK installation.
+BUNDLE_FOLDER = Path(__file__).resolve().parent
+FROZEN = bool(getattr(sys, "frozen", False))
+# Keep portable settings and optional history next to the executable, not
+# inside the packaged runtime. The entire installation remains protected.
+APP_FOLDER = Path(sys.executable).resolve().parent if FROZEN else BUNDLE_FOLDER
+# Optional application-local SDK installation for source runs only.
 _packages = APP_FOLDER / ".runtime-packages"
-if _packages.is_dir():
+if not FROZEN and _packages.is_dir():
     sys.path.insert(0, str(_packages))
 
 # Read .env without exporting secrets to subprocesses.

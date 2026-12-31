@@ -85,7 +85,7 @@ for a fresh install. Keep this directory private and out of version control.
 
 ### Appearance and history
 
-Iris uses graphite glass with a cool ice-cyan waveform, high-contrast text and a distinct command well. Animation is limited to short interaction-driven transitions and can be disabled.
+Iris uses Cloud / Slate pearl glass with an ultramarine waveform, dark slate text and a distinct command well. Animation is limited to short interaction-driven transitions and can be disabled.
 
 The launcher follows Windows animation preferences. Its hotkey queue is checked every 250 ms while collapsed and every 100 ms while expanded; if the shortcut cannot register, there is no periodic hotkey check. Use `python main.py --motion` to enable animations for one launch. The launcher uses transparent areas around the waveform and switches to a solid fallback when needed.
 

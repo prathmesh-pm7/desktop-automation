@@ -93,7 +93,7 @@ class AssistantWindow:
     def _paint_launcher(self, hover=False):
         if self.expanded:
             return
-        colour = "#55d4ed" if self.kind == "ready" else STATUS[self.kind]
+        colour = config.ACCENT if self.kind == "ready" else STATUS[self.kind]
         self.button.draw(self.width, self.height, config.ACCENT if hover else colour)
         if hover and not self.expanded:
             self.button.shimmer()
@@ -105,7 +105,7 @@ class AssistantWindow:
         self.panel.pack(fill="both", expand=True, padx=12, pady=12)
         self.bar = dock.Glass(self.root, bg=self.key, highlightthickness=0)
         self.bar.bind("<Configure>", lambda e: self.bar.draw(
-            e.width, e.height, "#44bada", bar=True))
+            e.width, e.height, config.ACCENT, bar=True))
         row = tk.Frame(self.bar, bg=config.BG)
         row.pack(fill="x", padx=23, pady=11)
         for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat),

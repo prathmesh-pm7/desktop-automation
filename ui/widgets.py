@@ -42,7 +42,7 @@ class IconButton(tk.Label):
 
 
 def text_button(parent, text, command, primary=False):
-    colours = ((config.ACCENT, config.ACCENT_HOVER, "#14121f") if primary
+    colours = ((config.ACCENT, config.ACCENT_HOVER, config.ACCENT_TEXT) if primary
                else (config.HOVER, config.BORDER, config.TEXT))
     rest, over, ink = colours
     button = tk.Button(

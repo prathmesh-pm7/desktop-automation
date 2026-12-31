@@ -35,6 +35,7 @@ class CommandInput(tk.Frame):
         self.hint.bind("<Button-1>", lambda e: self.focus())
 
         self.entry.bind("<Tab>", self._next)
+        self.entry.bind("<Shift-Tab>", self._previous)
         self.entry.bind("<Return>", self._enter)
         self.entry.bind("<KP_Enter>", self._enter)
         self.entry.bind("<Shift-Return>", lambda e: None)  # new line
@@ -45,6 +46,10 @@ class CommandInput(tk.Frame):
 
     def _next(self, event):
         self.entry.tk_focusNext().focus_set()
+        return "break"
+
+    def _previous(self, event):
+        self.entry.tk_focusPrev().focus_set()
         return "break"
 
     def _enter(self, event):
@@ -71,6 +76,16 @@ class CommandInput(tk.Frame):
             return
         self.entry.delete("1.0", "end")
         self.on_submit(message)
+
+    def prefill(self, command):
+        """Offer an editable shortcut without submitting or replacing a draft."""
+        if not self.enabled or self.entry.get("1.0", "end-1c"):
+            self.focus()
+            return False
+        self.entry.insert("1.0", command)
+        self.entry.mark_set("insert", "end-1c")
+        self.focus()
+        return True
 
     def set_enabled(self, enabled):
         """Block sending while a reply is pending. Typing still works."""

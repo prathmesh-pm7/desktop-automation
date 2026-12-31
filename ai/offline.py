@@ -43,6 +43,10 @@ def _single(message):
         by_type = query.startswith("*.")
         action = dict(action="find_files", name="" if by_type else query,
                       extension=query if by_type else "")
+    elif normalized.startswith("open ") and command[5:].strip().casefold() in config.APPS:
+        # Match exact configured app names first: "open file explorer" is a
+        # launch, not an instruction to open a file called "explorer".
+        action = {"action": "open_app", "app": command[5:].strip().casefold()}
     elif match := re.fullmatch(r"(open file|open folder|create folder) +(.+)", command, re.I):
         action = dict(action="create_folder" if normalized.startswith("create") else "open_path",
                       path=match[2])
@@ -59,9 +63,7 @@ def _single(message):
     elif normalized.startswith("open "):
         name = command[5:].strip()
         key = name.casefold()
-        if key in config.APPS:
-            action = {"action": "open_app", "app": key}
-        elif key.startswith("project ") and key[8:] in config.PROJECTS:
+        if key.startswith("project ") and key[8:] in config.PROJECTS:
             action = {"action": "open_project", "project": key[8:]}
         elif re.match(r"(?i)^https?://", name):
             action = {"action": "open_website", "url": name}

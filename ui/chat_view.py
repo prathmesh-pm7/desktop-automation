@@ -47,7 +47,7 @@ class ChatView(tk.Frame):
         self.hero.pack(side="top", before=self.text, pady=(16, 0))
         self.empty = True
         self._write(("How can I help?\n", "title"),
-                    ("Try “open calculator” or ask a question.\n", "hint"),
+                    ("Open Tools for everyday commands, or type a question.\n", "hint"),
                     (f"{config.HOTKEY_LABEL} toggles the launcher.\n", "hint"),
                     replace=True)
 

@@ -21,13 +21,14 @@ If `py` is unavailable, use `python`. Click the waveform at the bottom of the sc
 | Shortcut | Action |
 | --- | --- |
 | Ctrl+Alt+J | Expand or collapse the launcher |
+| Ctrl+K | Open or close Local tools while expanded |
 | Enter | Submit the command |
 | Shift+Enter | Add another line for a plan of up to five actions |
-| Tab / Space | Move between controls / activate a button |
+| Tab / Shift+Tab / Space | Move between controls / activate a button |
 | Escape | Hide the panel |
 | Ctrl+Q | Quit the application |
 
-If Windows has already assigned the shortcut, click the waveform instead. Use **Chat** to open the conversation above the command bar.
+If Windows has already assigned the shortcut, click the waveform instead. Use **Chat** to open the conversation above the command bar. **Tools** (or Ctrl+K) opens an offline command chooser even after previous requests. Select Calculator, Notepad, File Explorer, VS Code, Time & date, System info, Help, or Find PDFs (if a folder is configured). The choice only fills the editable command bar; it does not execute, overwrite a draft, or send anything to Groq. Press Enter to request it; launches still require approval. No mobile or remote-control app is provided.
 
 ## Try it
 

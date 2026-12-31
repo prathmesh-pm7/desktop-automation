@@ -64,7 +64,39 @@ class LauncherTests(unittest.TestCase):
                 wait(lambda: w.input.entry.winfo_ismapped())
                 self.assertFalse(w.panel.winfo_ismapped())
                 self.assertAlmostEqual(root.attributes("-alpha"), .82, delta=.01)
-                w.input.entry.insert("1.0", "time")
+                # Tools is available from the compact bar and only fills a draft.
+                w.tools_button.invoke()
+                wait(lambda: w.shortcuts.winfo_ismapped())
+                self.assertTrue(w.panel.winfo_ismapped())
+                self.assertEqual(w.shortcut_buttons["find *.pdf"].cget("state"), "disabled")
+                with patch.object(w.ai, "ask") as ask:
+                    w.shortcut_buttons["open calculator"].invoke()
+                    wait(lambda: not w.shortcuts.winfo_ismapped())
+                    self.assertEqual(w.input.entry.get("1.0", "end-1c"), "open calculator")
+                    self.assertTrue(w.input.enabled)
+                    self.assertIsNone(w.current)
+                    ask.assert_not_called()
+                    w.input.submit()
+                    wait(lambda: w.approval.winfo_ismapped())
+                    self.assertEqual(w.tools_button.cget("state"), "disabled")
+                    w.answer(False)
+                    wait(lambda: w.input.enabled)
+                    ask.assert_not_called()
+                # A later shortcut is reachable without clearing history.
+                self.assertIn("Cancelled", w.chat.text.get("1.0", "end"))
+                w.input.entry.insert("1.0", "keep this draft")
+                w.input.entry.focus_force()
+                root.update()
+                w.input.entry.event_generate("<Control-k>")
+                wait(lambda: w.shortcuts.winfo_ismapped())
+                w.shortcut_buttons["time"].invoke()
+                self.assertEqual(w.input.entry.get("1.0", "end-1c"), "keep this draft")
+                self.assertTrue(w.input.enabled)
+                self.assertIn("draft", w.shortcuts_notice.cget("text"))
+                w.input.entry.delete("1.0", "end")
+                w.shortcut_buttons["time"].invoke()
+                wait(lambda: not w.shortcuts.winfo_ismapped())
+                self.assertEqual(w.input.entry.get("1.0", "end-1c"), "time")
                 w.input.entry.focus_force()
                 root.update()
                 w.input.entry.event_generate("<Return>")
@@ -129,6 +161,7 @@ class LauncherTests(unittest.TestCase):
         with patch.object(main, "AssistantWindow", build), patch.object(
                 main.tk.Tk, "mainloop", exercise), patch.object(
                 main.config, "SAVE_HISTORY", False), patch.object(
+                main.config, "APPROVED_FOLDERS", []), patch.object(
                 main.GlobalHotkey, "start", return_value=True), patch.object(
                 main.GlobalHotkey, "stop"):
             main.main()

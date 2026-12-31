@@ -17,6 +17,7 @@ class OfflineTests(unittest.TestCase):
         import json
         for command, expected in [
             ("open folder Notes", "open_path"), ("open file my notes.txt", "open_path"),
+            ("open file explorer", "open_app"), ("open file explorer.txt", "open_path"),
             ("copy a.txt to My Files", "copy_file"), ("move a to b", "move_item"),
             ("rename a to b", "rename_item"), ("find *.pdf", "find_files"),
             ("create folder Docs", "create_folder")

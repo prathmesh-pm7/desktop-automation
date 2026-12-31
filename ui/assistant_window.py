@@ -24,6 +24,15 @@ ACTIVITY = {"find_files": "Searching files\u2026", "open_app": "Opening {app}\u2
 STATUS = {"ready": config.SUCCESS, "busy": config.ACCENT,
           "wait": config.WARNING, "error": config.ERROR}
 
+# Local, deterministic commands only. Selecting a shortcut never executes it.
+SHORTCUTS = (
+    ("Calculator", "open calculator"), ("Notepad", "open notepad"),
+    ("File Explorer", "open file explorer"), ("VS Code", "open vs code"),
+    ("Time & date", "time"), ("System info", "system info"),
+    ("Find PDFs", "find *.pdf"), ("Help", "help"),
+)
+SHORTCUT_HINT = "Choose a local command, edit it if needed, then press Enter. Launches still need approval."
+
 
 class AssistantWindow:
     def __init__(self, root):
@@ -56,6 +65,7 @@ class AssistantWindow:
                                  cursor="hand2", takefocus=True)
         self.button.bind("<Button-1>", lambda e: self.expand())
         self.button.bind("<Return>", lambda e: self.expand())
+        self.button.bind("<space>", lambda e: self.expand())
         self.button.bind("<Enter>", lambda e: self._paint_launcher(True))
         self.button.bind("<Leave>", lambda e: self._paint_launcher())
         root.bind("<Escape>", lambda e: self.collapse())
@@ -92,11 +102,15 @@ class AssistantWindow:
             e.width, e.height, "#44bada", bar=True))
         row = tk.Frame(self.bar, bg=config.BG)
         row.pack(fill="x", padx=23, pady=11)
-        for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat)):
+        for label, command in (("Hide", self.collapse), ("Chat", self.toggle_chat),
+                               ("Tools", self.toggle_shortcuts)):
             button = text_button(row, label, command)
             button.config(padx=7, font=config.FONT_SMALL, bg=config.BG, fg=config.MUTED)
             button.bind("<Leave>", lambda e: e.widget.config(bg=config.BG))
             button.pack(side="right", padx=2)
+            if label == "Tools":
+                self.tools_button = button
+                button.bind("<Return>", lambda e: self.toggle_shortcuts())
         self.input_orb = orb = dock.emblem(row, 34)
         orb.pack(side="left", padx=(0, 6))
         orb.configure(cursor="hand2")
@@ -105,6 +119,9 @@ class AssistantWindow:
         self.input.pack(fill="x", expand=True)
         self.input.bind("<Configure>", lambda e: self.resize_bar())
         self.input.entry.bind("<Configure>", lambda e: self.resize_bar(), add="+")
+        # Override the Text widget's own Ctrl+K deletion binding.
+        self.input.entry.bind("<Control-k>", lambda e: self.toggle_shortcuts())
+        self.root.bind("<Control-k>", lambda e: self.toggle_shortcuts())
         self.bar.pack(side="bottom", fill="x")
         self._build_header()
 
@@ -133,6 +150,7 @@ class AssistantWindow:
                 side="left", padx=4)
         self.quick.pack(side="bottom", pady=14, before=self.chat)
         self._build_settings()
+        self._build_shortcuts()
         self._build_grip()
 
     def _build_header(self):
@@ -219,6 +237,60 @@ class AssistantWindow:
                  bg=config.BG, fg=config.MUTED, font=config.FONT_SMALL,
                  anchor="w", justify="left", wraplength=config.MIN_WIDTH - 42).pack(fill="x", padx=18)
 
+    def _build_shortcuts(self):
+        self.shortcuts = tk.Frame(self.body, bg=config.BG)
+        heading = tk.Frame(self.shortcuts, bg=config.BG)
+        heading.pack(fill="x", padx=18, pady=(12, 4))
+        tk.Label(heading, text="Local tools", bg=config.BG, fg=config.TEXT,
+                 font=config.FONT_TITLE, anchor="w").pack(side="left")
+        self.tools_close = text_button(heading, "Back", self.toggle_shortcuts)
+        self.tools_close.pack(side="right")
+        self.shortcuts_notice = tk.Label(self.shortcuts, text=SHORTCUT_HINT,
+                                         bg=config.BG, fg=config.MUTED,
+                                         font=config.FONT_SMALL, anchor="w",
+                                         justify="left", wraplength=280)
+        self.shortcuts_notice.pack(fill="x", padx=18, pady=(0, 8))
+        grid = tk.Frame(self.shortcuts, bg=config.BG)
+        grid.pack(fill="x", padx=14)
+        grid.columnconfigure(0, weight=1, uniform="tools")
+        grid.columnconfigure(1, weight=1, uniform="tools")
+        self.shortcut_buttons = {}
+        for index, (label, command) in enumerate(SHORTCUTS):
+            button = text_button(grid, label, lambda c=command: self.choose_shortcut(c))
+            button.config(anchor="w", pady=8, padx=10)
+            button.grid(row=index//2, column=index%2, sticky="ew", padx=4, pady=3)
+            # If no folder has been opted in, never advertise a working search.
+            if command == "find *.pdf" and not config.APPROVED_FOLDERS:
+                button.config(state="disabled", cursor="arrow")
+            self.shortcut_buttons[command] = button
+        if not config.APPROVED_FOLDERS:
+            tk.Label(self.shortcuts, text="File search needs an approved folder in local settings.",
+                     bg=config.BG, fg=config.MUTED, font=config.FONT_SMALL,
+                     wraplength=280, justify="left", anchor="w").pack(
+                         fill="x", padx=18, pady=6)
+
+    def toggle_shortcuts(self):
+        if not self.expanded or not self.input.enabled or self.animation is not None:
+            return "break"
+        if self.shortcuts.winfo_ismapped():
+            self.shortcuts.place_forget()
+            self.input.focus()
+        else:
+            self.show_chat()
+            self.settings.place_forget()
+            self.shortcuts_notice.config(text=SHORTCUT_HINT)
+            self.shortcuts.place(x=0, y=0, relwidth=1, relheight=1)
+            self.shortcuts.lift()
+            self.tools_close.focus_set()
+        return "break"
+
+    def choose_shortcut(self, command):
+        if self.input.prefill(command):
+            self.shortcuts.place_forget()
+            self.input.focus()
+        else:
+            self.shortcuts_notice.config(text="Your draft is still here. Clear or submit it before choosing another command.")
+
     def _build_grip(self):
         grip = tk.Canvas(self.panel, width=10, height=10, bg=config.BG,
                          highlightthickness=0, cursor="bottom_right_corner")
@@ -255,9 +327,11 @@ class AssistantWindow:
             self.chat.add_notice("Could not remove local history.")
         self.set_status("Ready", "ready")
         self.settings.place_forget()
+        self.shortcuts.place_forget()
         self.input.focus()
 
     def toggle_settings(self):
+        self.shortcuts.place_forget()
         if self.settings.winfo_ismapped():
             self.settings.place_forget()
         else:
@@ -303,10 +377,12 @@ class AssistantWindow:
             return
         self.quick.pack_forget()
         self.settings.place_forget()
+        self.shortcuts.place_forget()
         if self.expanded:
             self.show_chat()
         self.chat.add_message("You", message)
         self.input.set_enabled(False)
+        self.tools_button.config(state="disabled")
         self.new_button.set_enabled(False)
         if offline_plan(message) is None or message[:3].lower() == "ai:":
             self.prompt = message
@@ -474,6 +550,7 @@ class AssistantWindow:
             except OSError:
                 self.chat.add_notice("Could not save local history.")
         self.input.set_enabled(True)
+        self.tools_button.config(state="normal")
         self.new_button.set_enabled(True)
 
     def show_notice(self, message):
@@ -532,6 +609,7 @@ class AssistantWindow:
 
     def toggle_chat(self):
         if self.sheet.winfo_manager():
+            self.shortcuts.place_forget()
             self.sheet.pack_forget()
             self.resize_bar()
         else:
@@ -543,6 +621,7 @@ class AssistantWindow:
             self.root.after_cancel(self.animation)
             self.animation = None
         self.expanded = False
+        self.shortcuts.place_forget()
         self.sheet.pack_forget()
         self.bar.pack_forget()
         self._paint_launcher()

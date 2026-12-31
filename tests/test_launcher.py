@@ -103,6 +103,38 @@ class LauncherTests(unittest.TestCase):
                 wait(lambda: w.input.enabled)
                 self.assertAlmostEqual(root.attributes("-alpha"), .91, delta=.01)
                 self.assertIn("It is ", w.chat.text.get("1.0", "end"))
+                self.assertEqual(w.recent.commands, ["time"])
+                w.tools_button.invoke()
+                wait(lambda: w.shortcuts.winfo_ismapped())
+                self.assertEqual(len(w.recent_buttons.winfo_children()), 1)
+                recent_time = w.recent_buttons.winfo_children()[0]
+                self.assertEqual(recent_time.cget("text"), "Time & date")
+                self.assertTrue(recent_time.winfo_ismapped())
+                # This fills an editable draft, not an execution request.
+                recent_time.invoke()
+                wait(lambda: not w.shortcuts.winfo_ismapped())
+                self.assertEqual(w.input.entry.get("1.0", "end-1c"), "time")
+                self.assertTrue(w.input.enabled)
+                self.assertIsNone(w.current)
+                w.input.entry.delete("1.0", "end")
+                # Minimum supported layout: every tool is contained and recent
+                # shortcuts remain visible; no real application launches.
+                actual_size = w.size
+                w.size = (main.config.MIN_WIDTH, main.config.MIN_HEIGHT)
+                w.tools_button.invoke()
+                wait(lambda: w.shortcuts.winfo_ismapped())
+                self.assertEqual(root.winfo_width(), main.config.MIN_WIDTH)
+                for widget in [*w.shortcut_buttons.values(), *w.recent_buttons.winfo_children()]:
+                    self.assertTrue(widget.winfo_ismapped())
+                    self.assertGreaterEqual(widget.winfo_rootx(), w.shortcuts.winfo_rootx())
+                    self.assertLessEqual(widget.winfo_rootx() + widget.winfo_width(),
+                                         w.shortcuts.winfo_rootx() + w.shortcuts.winfo_width())
+                    self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(),
+                                         w.shortcuts.winfo_rooty() + w.shortcuts.winfo_height())
+                w.tools_button.invoke()
+                w.size = actual_size
+                w.layout(*w.size)
+                root.update()
                 w.handle_message("open notepad")
                 wait(lambda: w.approval.winfo_ismapped())
                 w.answer(False)
@@ -128,6 +160,7 @@ class LauncherTests(unittest.TestCase):
                     ask.assert_called_once()
                     self.assertNotIn("private.txt", str(ask.call_args))
                     self.assertEqual(ask.call_args.args[0][-1]["content"], "hello")
+                self.assertEqual(w.recent.commands, ["time"])
                 self.assertEqual(w.link.cget("text"), "Groq online")
                 w.link.invoke()
                 root.update()
@@ -172,8 +205,9 @@ class LauncherTests(unittest.TestCase):
                 root.update()
                 self.assertLessEqual(w.chat.text.count("1.0", "end-1c", "indices")[0],
                                      VISIBLE_INDICES)
-                w.chat.clear()
+                w.new_conversation()
                 root.update()
+                self.assertEqual(w.recent.commands, [])
                 self.assertFalse(w.chat.retention.winfo_ismapped())
                 w.toggle_visibility()
                 root.update()

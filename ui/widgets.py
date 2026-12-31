@@ -48,7 +48,8 @@ def text_button(parent, text, command, primary=False):
     button = tk.Button(
         parent, text=text, command=command, font=config.FONT_BOLD, bg=rest,
         fg=ink, activebackground=over, activeforeground=ink, relief="flat",
-        bd=0, highlightthickness=0, padx=14, pady=3, cursor="hand2",
+        bd=0, highlightthickness=1, highlightbackground=rest, highlightcolor=config.ACCENT,
+        padx=12, pady=3, cursor="hand2",
         disabledforeground=config.MUTED)
     button.bind("<Enter>", lambda e: button.config(bg=over))
     button.bind("<Leave>", lambda e: button.config(bg=rest))

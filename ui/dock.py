@@ -46,12 +46,12 @@ def orb_image(widget, size):
             # Two crossing ribbons under a luminous, cool glass rim.
             wave = .39*sin(3*x+.65)
             blue = exp(-13*(y-wave)**2 - 1.4*(x+.38)**2)
-            rose = exp(-10*(y+.36*sin(3*x-.7))**2 - 1.8*(x-.5)**2)
+            ice = exp(-10*(y+.36*sin(3*x-.7))**2 - 1.8*(x-.5)**2)
             shine = exp(-60*(y-wave)**2 - 5*(x+.17)**2)
             rim = exp(-170*(r-.94)**2)
-            rgb = (32+184*rose+78*shine+rim*(90+60*x),
-                   24+175*blue+65*shine+rim*(120-70*x),
-                   98+112*blue+99*rose+65*shine+140*rim)
+            rgb = (15+105*ice+100*shine+rim*(95+45*x),
+                   41+151*blue+90*ice+65*shine+rim*(139-45*x),
+                   48+143*blue+115*ice+70*shine+145*rim)
             row.append("#%02x%02x%02x" % tuple(min(255, int(v)) for v in rgb))
         if row:
             image.put("{"+" ".join(row)+"}", to=(start, j))
@@ -91,7 +91,7 @@ class Glass(tk.Canvas):
         phase = tau*frame/32
         swell = sin(phase/2)**2
         # Three refracted waves converge at opposite edges of the sphere.
-        for i, shade in enumerate(("#76ffff", "#ffacee", "#f3ffff")):
+        for i, shade in enumerate(("#76ffff", "#a2d9ee", "#f3ffff")):
             path = []
             for j in range(21):
                 u = (j-10)/10
@@ -100,7 +100,7 @@ class Glass(tk.Canvas):
                              y+radius*(1-u*u)*(.12+.38*swell)*wave))
             self.create_line(*path, fill=shade, smooth=True, splinesteps=4,
                              width=max(1, radius*.055*swell), tags="light")
-        for i, shade in enumerate(("#8efbff", "#ffb8ef")):
+        for i, shade in enumerate(("#8efbff", "#b7e5ff")):
             angle = phase+i*tau/2
             r = radius*(.85+.1*swell)
             self.create_arc(x-r, y-r, x+r, y+r, start=angle*360/tau,
@@ -114,18 +114,18 @@ class Glass(tk.Canvas):
     def surface(self, width, height, bar):
         self.delete("all")
         radius = min(32 if bar else 25, height/2, width/2)
-        for inset, colour in ((1, "#9481ff" if bar else "#454964"),
-                              (2, "#30305b"), (3, config.BG)):
+        for inset, colour in ((1, "#79dce4" if bar else config.BORDER),
+                              (2, "#29484e"), (3, config.BG)):
             a, b, c = inset, width-inset, height-inset
             r = radius
             self.create_polygon(a, r, a, a, r, a, b-r, a, b, a, b, r,
                                 b, c-r, b, c, b-r, c, r, c, a, c, a, c-r,
                                 smooth=True, splinesteps=20, fill=colour)
         if not bar:
-            self.create_line(width/2-17, 7, width/2+17, 7, fill="#73768e",
+            self.create_line(width/2-17, 7, width/2+17, 7, fill=config.BORDER,
                              width=3, capstyle="round")
             return
-        stops = [(85,231,255), (69,141,255), (165,110,255), (255,134,194)]
+        stops = [(69,145,161), (129,233,237), (211,252,255), (69,145,161)]
         for i in range(36):
             k, part = divmod(i, 12)
             rgb = tuple(round(a+(b-a)*part/12) for a, b in zip(stops[k], stops[k+1]))
@@ -140,10 +140,10 @@ class Glass(tk.Canvas):
 
 class Waveform(Glass):
     """A visual voice-note motif. No recording or audio input."""
-    colours = ("#55eaff", "#68faff", "#6fe2ff", "#61caff", "#64aeff",
-               "#859fff", "#9da3ff", "#b0aeff", "#c5beff", "#eadbff",
-               "#d3baff", "#cc9aff", "#d38fff", "#e586fa", "#ef8fe7",
-               "#ff9edc", "#ffacd3", "#ffbccc", "#ffc5cd")
+    colours = ("#4fa8b9", "#58bbca", "#61cdd6", "#72e0e5", "#81e9ed",
+               "#95f1f3", "#a6f5f8", "#b9fafd", "#d1fdff", "#efffff",
+               "#d1fdff", "#b9fafd", "#a6f5f8", "#95f1f3", "#81e9ed",
+               "#72e0e5", "#61cdd6", "#58bbca", "#4fa8b9")
 
     def draw(self, width, height, colour):
         self.stop_shimmer()

@@ -28,7 +28,7 @@ If `py` is unavailable, use `python`. Click the waveform at the bottom of the sc
 | Escape | Hide the panel |
 | Ctrl+Q | Quit the application |
 
-If Windows has already assigned the shortcut, click the waveform instead. Use **Chat** to open the conversation above the command bar. **Tools** (or Ctrl+K) opens an offline command chooser even after previous requests. Select Calculator, Notepad, File Explorer, VS Code, Time & date, System info, Help, or Find PDFs (if a folder is configured). The choice only fills the editable command bar; it does not execute, overwrite a draft, or send anything to Groq. Press Enter to request it; launches still require approval. No mobile or remote-control app is provided.
+If Windows has already assigned the shortcut, click the waveform instead. Use **Chat** to open the conversation above the command bar. **Tools** (or Ctrl+K) opens an offline command chooser even after previous requests. Select Calculator, Notepad, File Explorer, VS Code, Time & date, System info, Help, or Find PDFs (if a folder is configured). The choice only fills the editable command bar; it does not execute, overwrite a draft, or send anything to Groq. Press Enter to request it; launches still require approval. The Tools panel also recalls the last three successfully completed fixed local commands from the current session. They only prefill a draft; cancellations, cloud prompts, file searches and custom paths never enter this list. Clearing history or closing Iris resets it. No mobile or remote-control app is provided.
 
 ## Try it
 
@@ -84,6 +84,8 @@ run `python -m pip install --target .runtime-packages -r requirements.txt`
 for a fresh install. Keep this directory private and out of version control.
 
 ### Appearance and history
+
+Iris uses graphite glass with a cool ice-cyan waveform, high-contrast text and a distinct command well. Animation is limited to short interaction-driven transitions and can be disabled.
 
 The launcher follows Windows animation preferences. Its hotkey queue is checked every 250 ms while collapsed and every 100 ms while expanded; if the shortcut cannot register, there is no periodic hotkey check. Use `python main.py --motion` to enable animations for one launch. The launcher uses transparent areas around the waveform and switches to a solid fallback when needed.
 

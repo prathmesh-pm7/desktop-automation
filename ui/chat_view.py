@@ -16,7 +16,7 @@ class ChatView(tk.Frame):
             self, wrap="word", state="disabled", bg=config.BG, fg=config.TEXT,
             font=config.FONT, relief="flat", highlightthickness=0, bd=0,
             padx=16, pady=10, width=1, height=1, spacing2=3, cursor="arrow",
-            selectbackground="#235679", yscrollcommand=self._scrolled)
+            selectbackground="#35535c", yscrollcommand=self._scrolled)
         self.text.pack(side="left", fill="both", expand=True)
         # A thin position marker instead of the bulky Windows scrollbar.
         self.marker = tk.Frame(self, bg=config.BORDER, width=3)
@@ -36,9 +36,9 @@ class ChatView(tk.Frame):
         tag("body", spacing3=2)
         tag("bold", font=config.FONT_BOLD)
         tag("inline", font=config.FONT_CODE, background=config.SURFACE)
-        tag("code", font=config.FONT_CODE, background="#101114",
-            lmargin1=10, lmargin2=10, rmargin=10, lmargincolor="#101114",
-            rmargincolor="#101114", spacing1=2, spacing2=0)
+        tag("code", font=config.FONT_CODE, background="#0c1013",
+            lmargin1=10, lmargin2=10, rmargin=10, lmargincolor="#0c1013",
+            rmargincolor="#0c1013", spacing1=2, spacing2=0)
         tag("notice", foreground=config.MUTED, font=config.FONT_SMALL,
             lmargin2=14, spacing3=2)
         tag("gap", font=("Segoe UI", 5))
@@ -51,7 +51,7 @@ class ChatView(tk.Frame):
         self.retention.pack_forget()
         self.hero.pack(side="top", before=self.text, pady=(16, 0))
         self.empty = True
-        self._write(("How can I help?\n", "title"),
+        self._write(("Your desktop, at your command.\n", "title"),
                     ("Open Tools for everyday commands, or type a question.\n", "hint"),
                     (f"{config.HOTKEY_LABEL} toggles the launcher.\n", "hint"),
                     replace=True)

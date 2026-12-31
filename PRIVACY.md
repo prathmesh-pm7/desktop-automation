@@ -28,3 +28,5 @@ Do not put passwords, sensitive personal data or confidential file contents into
 Iris does not maintain a server account or database from which a developer could retrieve or erase your local conversation. Any data rights requests about your Groq account must be directed to Groq. Questions about Iris, this policy or your local data can be sent to the developer through the contact details on https://prathmesh-pm7.vercel.app/. Do not post private information in public GitHub issues.
 
 The local copy of this policy is available offline in Chat → Settings → Privacy & terms. Changes to this policy will be documented with the corresponding release.
+
+The Local tools panel retains at most three completed, fixed local command labels in memory during the current session. It does not retain file paths, searches, cloud prompts, credentials or cancelled commands. Clearing history or exiting resets this list.

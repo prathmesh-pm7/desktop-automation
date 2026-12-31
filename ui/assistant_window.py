@@ -12,6 +12,7 @@ from ai.offline import offline_plan
 from automation import files, applications
 from core.assistant import Plan
 from core.history import read_saved_excerpt, saved_excerpt
+from core.recent import RecentCommands
 from ui import dock, icons, connection, legal
 from ui.chat_view import ChatView
 from ui.command_input import CommandInput
@@ -32,6 +33,8 @@ SHORTCUTS = (
     ("Time & date", "time"), ("System info", "system info"),
     ("Find PDFs", "find *.pdf"), ("Help", "help"),
 )
+RECENT_SHORTCUTS = dict((command, label) for label, command in SHORTCUTS
+                        if command not in {"find *.pdf", "help"})
 SHORTCUT_HINT = "Choose a local command, edit it if needed, then press Enter. Launches still need approval."
 
 
@@ -43,6 +46,8 @@ class AssistantWindow:
         self.ai = GroqClient()
         self.replies = queue.Queue()  # filled by the background thread
         self.current = None           # (message, raw reply, plan)
+        self.recent = RecentCommands(RECENT_SHORTCUTS)
+        self.request_cloud = False
         self.steps = queue.Queue()    # finished background action steps
         self.busy = False             # True while an action is running
         self.size = (config.CHAT_WIDTH, 490)
@@ -125,6 +130,7 @@ class AssistantWindow:
         self.root.bind("<Control-k>", lambda e: self.toggle_shortcuts())
         self.bar.pack(side="bottom", fill="x")
         self._build_header()
+        tk.Frame(self.panel, bg=config.BORDER, height=1).pack(side="top", fill="x", padx=12, pady=(0, 6))
 
         # Progress row: what is happening now, and a Stop button.
         self.progress = tk.Frame(self.panel, bg=config.BG)
@@ -175,7 +181,7 @@ class AssistantWindow:
         names = tk.Frame(header, bg=config.BG)
         names.pack(side="left", fill="x", expand=True)
         title = tk.Label(names, text="Iris", bg=config.BG, fg=config.TEXT,
-                         font=config.FONT_BOLD, anchor="w", pady=0)
+                         font=config.FONT_TITLE, anchor="w", pady=0)
         title.pack(fill="x")
         self.status = tk.Label(names, bg=config.BG, fg=config.MUTED, pady=0,
                                font=config.FONT_SMALL, anchor="w")
@@ -251,6 +257,14 @@ class AssistantWindow:
                                          font=config.FONT_SMALL, anchor="w",
                                          justify="left", wraplength=280)
         self.shortcuts_notice.pack(fill="x", padx=18, pady=(0, 8))
+        self.recent_row = tk.Frame(self.shortcuts, bg=config.BG)
+        self.recent_row.pack(fill="x", padx=18, pady=(0, 6))
+        self.recent_title = tk.Label(self.recent_row, text="Recently completed · this session",
+                                    bg=config.BG, fg=config.MUTED, font=config.FONT_SMALL,
+                                    anchor="w")
+        self.recent_title.pack(fill="x")
+        self.recent_buttons = tk.Frame(self.recent_row, bg=config.BG)
+        self.recent_buttons.pack(fill="x", pady=(3, 0))
         grid = tk.Frame(self.shortcuts, bg=config.BG)
         grid.pack(fill="x", padx=14)
         grid.columnconfigure(0, weight=1, uniform="tools")
@@ -258,7 +272,7 @@ class AssistantWindow:
         self.shortcut_buttons = {}
         for index, (label, command) in enumerate(SHORTCUTS):
             button = text_button(grid, label, lambda c=command: self.choose_shortcut(c))
-            button.config(anchor="w", pady=8, padx=10)
+            button.config(anchor="w", pady=5, padx=10)
             button.grid(row=index//2, column=index%2, sticky="ew", padx=4, pady=3)
             # If no folder has been opted in, never advertise a working search.
             if command == "find *.pdf" and not config.APPROVED_FOLDERS:
@@ -270,6 +284,22 @@ class AssistantWindow:
                      wraplength=280, justify="left", anchor="w").pack(
                          fill="x", padx=18, pady=6)
 
+    def _refresh_recents(self):
+        for child in self.recent_buttons.winfo_children():
+            child.destroy()
+        for column in range(3):
+            self.recent_buttons.columnconfigure(column, weight=1, uniform="recent")
+        if not self.recent.commands:
+            tk.Label(self.recent_buttons, text="Completed local commands appear here.",
+                     bg=config.BG, fg=config.MUTED, font=config.FONT_SMALL,
+                     anchor="w").grid(row=0, column=0, columnspan=3, sticky="ew")
+            return
+        for column, command in enumerate(self.recent.commands):
+            button = text_button(self.recent_buttons, RECENT_SHORTCUTS[command],
+                                 lambda c=command: self.choose_shortcut(c))
+            button.config(font=config.FONT_SMALL, padx=4, pady=4)
+            button.grid(row=0, column=column, sticky="ew", padx=(0, 4))
+
     def toggle_shortcuts(self):
         if not self.expanded or not self.input.enabled or self.animation is not None:
             return "break"
@@ -280,6 +310,7 @@ class AssistantWindow:
             self.show_chat()
             self.settings.place_forget()
             self.shortcuts_notice.config(text=SHORTCUT_HINT)
+            self._refresh_recents()
             self.shortcuts.place(x=0, y=0, relwidth=1, relheight=1)
             self.shortcuts.lift()
             self.tools_close.focus_set()
@@ -321,6 +352,7 @@ class AssistantWindow:
         if not self.input.enabled:
             return  # wait until the current request has finished
         self.chat.clear()
+        self.recent.clear()
         self.quick.pack(side="bottom", pady=14, before=self.chat)
         try:
             self.history.unlink(missing_ok=True)
@@ -405,6 +437,7 @@ class AssistantWindow:
             self.input.focus()
 
     def start_request(self, message, cloud):
+        self.request_cloud = cloud
         self.set_status("Asking Groq…" if cloud else "Working locally…", "busy")
         self._show_activity("Thinking\u2026")
         self.stop_button.pack(side="right", padx=12)
@@ -505,6 +538,9 @@ class AssistantWindow:
         failed = any(" failed: " in r.split("\n", 1)[0] for r in plan.results)
         done = bool(plan.results) and not all(
             r.startswith("Cancelled") for r in plan.results)
+        self.recent.record(message, successful_local=(
+            not self.request_cloud and not failed and not error and done and not plan.stopped
+            and not any(r.startswith("Cancelled") for r in plan.results)))
         self._finish(error, failed=failed or bool(error), done=done and not plan.stopped)
 
     def answer(self, approved):

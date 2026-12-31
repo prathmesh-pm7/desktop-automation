@@ -93,14 +93,14 @@ SCREEN_MARGIN = 20
 TASKBAR_SPACE = 60
 
 # Colours (dark theme). A light theme would only need to change these.
-BG = "#080f1c"          # window
-SURFACE = "#101f36"     # input, cards, your messages
-HOVER = "#172e49"
-BORDER = "#234668"
-TEXT = "#ececef"
-MUTED = "#a1b8cb"
-ACCENT = "#65e3f5"      # cyan, used sparingly
-ACCENT_HOVER = "#a4f5ff"
+BG = "#11161a"          # graphite glass
+SURFACE = "#1c262b"     # input, cards, your messages
+HOVER = "#27383e"
+BORDER = "#48666e"
+TEXT = "#f0f6f7"
+MUTED = "#b4c7cc"
+ACCENT = "#81e9ed"      # cyan, used sparingly
+ACCENT_HOVER = "#b5faf9"
 SUCCESS = "#6fcf97"
 WARNING = "#e6b566"
 ERROR = "#e5737a"

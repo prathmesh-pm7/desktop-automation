@@ -6,7 +6,7 @@ Iris is a Windows desktop assistant developed by Prathmesh Masurkar. There is no
 
 ## Information used on your device
 
-- Iris processes your typed commands, replies and action results in memory. The launcher waveform is decorative; Iris does not record your microphone, camera or screen.
+- Iris processes your typed commands, replies and action results in memory. The visible conversation keeps only a bounded recent window; older displayed entries are trimmed during long sessions. The launcher waveform is decorative; Iris does not record your microphone, camera or screen.
 - Local commands can read the time and basic system information. File operations are disabled until you configure a folder. When enabled, Iris uses names, paths and necessary file contents locally to find, open, copy, move or rename files, as directed by you. Iris does not automatically upload those files.
 - The optional project list (settings.local.json) and configuration (.env) remain in the app folder. A configured API key may be read from your environment or .env. A key entered into the connection dialog or selected from another .env is held in memory for the session; Iris does not write that key into its own settings.
 - Chat history is off by default. If you explicitly enable it with ASSISTANT_HISTORY=1, the last 12,000 displayed characters can be saved in plaintext to logs/chat.txt in the app folder, including file names and results. The app does not encrypt that file. Keep it on a private Windows account.

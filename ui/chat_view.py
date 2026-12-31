@@ -3,6 +3,7 @@ import re
 import tkinter as tk
 
 import config
+from core.history import retention_excess
 from ui import icons, dock
 
 INLINE = re.compile(r"(\*\*[^*\n]+\*\*|`[^`\n]+`)")
@@ -19,6 +20,9 @@ class ChatView(tk.Frame):
         self.text.pack(side="left", fill="both", expand=True)
         # A thin position marker instead of the bulky Windows scrollbar.
         self.marker = tk.Frame(self, bg=config.BORDER, width=3)
+        self.retention = tk.Label(self, text="Older messages trimmed from this view",
+                                  bg=config.SURFACE, fg=config.MUTED,
+                                  font=config.FONT_SMALL, anchor="w", padx=12, pady=4)
         self.hero = dock.emblem(self, 94)
         self._tags()
         self.clear()
@@ -44,6 +48,7 @@ class ChatView(tk.Frame):
 
     def clear(self):
         """Empty the view and show the welcome text."""
+        self.retention.pack_forget()
         self.hero.pack(side="top", before=self.text, pady=(16, 0))
         self.empty = True
         self._write(("How can I help?\n", "title"),
@@ -74,8 +79,10 @@ class ChatView(tk.Frame):
         line = int(self.text.index("end-1c").split(".")[0])
         start = self.text.search(f"  {first}", f"{line}.0", backwards=True)
         self.text.config(state="normal")
-        self.text.image_create(start, image=icons.icon(name, 14, colour, config.BG))
-        self.text.tag_add("notice", start)
+        if start:  # the start of an exceptionally long result may be trimmed
+            self.text.image_create(start, image=icons.icon(name, 14, colour, config.BG))
+            self.text.tag_add("notice", start)
+        self._trim()
         self.text.config(state="disabled")
         self.text.see("end")
 
@@ -112,11 +119,36 @@ class ChatView(tk.Frame):
             self.empty = replace
         for content, tag in pieces:
             self.text.insert("end", content, tag)
+        self._trim()
         self.text.config(state="disabled")
         if replace:
             self.text.yview_moveto(0)
         else:
             self.text.see("end")
+
+    def _trim(self):
+        """Keep the Tk widget small on an always-open, older desktop.
+
+        Count indices, not just printable characters, so status images count
+        toward the limit too. Trim at line boundaries when possible.
+        """
+        counted = self.text.count("1.0", "end-1c", "indices")
+        indices = counted[0] if counted else 0
+        lines = int(self.text.index("end-1c").split(".")[0])
+        extra, extra_lines = retention_excess(indices, lines)
+        if not extra and not extra_lines:
+            return
+        cut = self.text.index(f"1.0 + {extra} indices")
+        line_cut = f"{extra_lines + 1}.0"
+        if self.text.compare(line_cut, ">", cut):
+            cut = line_cut
+        if not cut.endswith(".0"):
+            next_line = self.text.index(f"{cut} lineend + 1 indices")
+            if self.text.compare(next_line, "<", "end-1c"):
+                cut = next_line
+        self.text.delete("1.0", cut)
+        if not self.retention.winfo_manager():
+            self.retention.pack(side="top", fill="x", before=self.text, padx=10)
 
     def _scrolled(self, first, last):
         first, last = float(first), float(last)

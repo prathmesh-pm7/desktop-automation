@@ -8,6 +8,11 @@ from ui.assistant_window import AssistantWindow
 from ui.hotkey import GlobalHotkey
 
 
+def hotkey_poll_ms(expanded):
+    """Bounded-delay hotkey checks; idle launcher gets fewer timer callbacks."""
+    return config.POLL_MS if expanded else config.HOTKEY_IDLE_POLL_MS
+
+
 def main():
     root = tk.Tk()
     window = AssistantWindow(root)
@@ -17,7 +22,8 @@ def main():
     events = queue.Queue()
     hotkey = GlobalHotkey(config.HOTKEY_MODIFIERS, config.HOTKEY_KEY,
                           lambda: events.put("toggle"))
-    if not hotkey.start():
+    registered = hotkey.start()
+    if not registered:
         window.show_notice(
             f"The shortcut {config.HOTKEY_LABEL} is not available. "
             "Another program may be using it. You can change it in config.py.")
@@ -26,9 +32,10 @@ def main():
         while not events.empty():
             events.get()
             window.toggle_visibility()
-        root.after(config.POLL_MS, check_events)
+        root.after(hotkey_poll_ms(window.expanded), check_events)
 
-    check_events()
+    if registered:
+        check_events()
     try:
         root.mainloop()
     finally:

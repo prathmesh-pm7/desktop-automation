@@ -81,7 +81,8 @@ MOD_CONTROL = 0x0002
 HOTKEY_MODIFIERS = MOD_CONTROL | MOD_ALT
 HOTKEY_KEY = ord("J")
 HOTKEY_LABEL = "Ctrl+Alt+J"
-POLL_MS = 100      # how often the UI checks for a hotkey press
+POLL_MS = 100      # active replies, actions and expanded hotkey checks
+HOTKEY_IDLE_POLL_MS = 250  # collapsed launcher responsiveness without 10 idle checks/sec
 
 # Sizes in pixels
 BUTTON_SIZE = 56                 # the floating launcher

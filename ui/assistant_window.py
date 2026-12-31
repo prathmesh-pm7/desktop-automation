@@ -11,7 +11,7 @@ from ai.prompt_manager import Conversation
 from ai.offline import offline_plan
 from automation import files, applications
 from core.assistant import Plan
-from ui import dock, icons, connection
+from ui import dock, icons, connection, legal
 from ui.chat_view import ChatView
 from ui.command_input import CommandInput
 from ui.widgets import IconButton, text_button
@@ -120,7 +120,7 @@ class AssistantWindow:
         self.ask_button = text_button(self.cloud, "Ask Groq", lambda: self.choose_cloud(True), True)
         self.ask_button.pack(side="right", padx=8, pady=10)
         text_button(self.cloud, "Cancel", lambda: self.choose_cloud(False)).pack(side="right")
-        tk.Label(self.cloud, text="Send this message to Groq?", bg=config.SURFACE,
+        tk.Label(self.cloud, text="Send this message to Groq? (18+ only)", bg=config.SURFACE,
                  fg=config.TEXT, font=config.FONT, wraplength=190).pack(side="left", padx=10)
         self._build_approval_card()
         self.body = tk.Frame(self.panel, bg=config.BG)
@@ -191,9 +191,12 @@ class AssistantWindow:
 
     def _build_settings(self):
         self.settings = tk.Frame(self.body, bg=config.BG)
-        tk.Label(self.settings, text="Settings", bg=config.BG, fg=config.TEXT,
-                 font=config.FONT_TITLE, anchor="w").pack(fill="x", padx=18,
-                                                          pady=(14, 8))
+        heading = tk.Frame(self.settings, bg=config.BG)
+        heading.pack(fill="x", padx=18, pady=(14, 8))
+        tk.Label(heading, text="Settings", bg=config.BG, fg=config.TEXT,
+                 font=config.FONT_TITLE, anchor="w").pack(side="left")
+        self.legal_button = text_button(heading, "Privacy & terms", self.show_legal)
+        self.legal_button.pack(side="right")
         for label, value in (("Show or hide", config.HOTKEY_LABEL),
                              ("Model", config.MODEL),
                              ("Account security", "Local Windows user · no network administration"),
@@ -209,10 +212,12 @@ class AssistantWindow:
         text_button(row, "Clear history", self.new_conversation).pack(side="right")
         self.top_button = text_button(row, "Always on top: On", self.toggle_on_top)
         self.top_button.pack(side="left")
-        text_button(row, "Edit config.py", self.edit_config).pack(side="left", padx=8)
-        tk.Label(self.settings, text="Restart the assistant after editing.",
+        if not config.FROZEN:
+            text_button(row, "Edit config.py", self.edit_config).pack(side="left", padx=8)
+        tk.Label(self.settings, text=("Portable settings: edit .env and settings.local.json next to Iris.exe; restart."
+                                      if config.FROZEN else "Restart the assistant after editing."),
                  bg=config.BG, fg=config.MUTED, font=config.FONT_SMALL,
-                 anchor="w").pack(fill="x", padx=18)
+                 anchor="w", justify="left", wraplength=config.MIN_WIDTH - 42).pack(fill="x", padx=18)
 
     def _build_grip(self):
         grip = tk.Canvas(self.panel, width=10, height=10, bg=config.BG,
@@ -257,6 +262,9 @@ class AssistantWindow:
             self.settings.place_forget()
         else:
             self.settings.place(x=0, y=0, relwidth=1, relheight=1)
+
+    def show_legal(self):
+        return legal.show(self.root)
 
     def toggle_on_top(self):
         self.on_top = not self.on_top

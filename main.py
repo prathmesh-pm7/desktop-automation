@@ -1,5 +1,6 @@
 """Entry point: create the window, start the hotkey, run Tkinter's event loop."""
 import queue
+import sys
 import tkinter as tk
 
 import config
@@ -34,5 +35,28 @@ def main():
         hotkey.stop()
 
 
+def release_check():
+    """Offline entry-point smoke test used only by the clean package build."""
+    from ui.legal import read_documents
+    from ai.offline import offline_plan
+    import groq  # verify bundled optional SDK imports, without calling the service
+    import dotenv
+    documents = read_documents()
+    if len(documents) != 2 or not all(text.strip() for _, text in documents):
+        raise RuntimeError("Bundled legal documents missing")
+    if offline_plan("time") is None:
+        raise RuntimeError("Offline planner unavailable")
+    root = tk.Tk()
+    try:
+        root.withdraw()
+        AssistantWindow(root)
+        root.update_idletasks()
+    finally:
+        root.destroy()
+
+
 if __name__ == "__main__":
-    main()
+    if "--release-check" in sys.argv:
+        release_check()
+    else:
+        main()

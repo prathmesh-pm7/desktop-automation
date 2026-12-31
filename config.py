@@ -92,18 +92,21 @@ MAX_WIDTH = 640
 SCREEN_MARGIN = 20
 TASKBAR_SPACE = 60
 
-# Colours (dark theme). A light theme would only need to change these.
-BG = "#11161a"          # graphite glass
-SURFACE = "#1c262b"     # input, cards, your messages
-HOVER = "#27383e"
-BORDER = "#48666e"
-TEXT = "#f0f6f7"
-MUTED = "#b4c7cc"
-ACCENT = "#81e9ed"      # cyan, used sparingly
-ACCENT_HOVER = "#b5faf9"
-SUCCESS = "#6fcf97"
-WARNING = "#e6b566"
-ERROR = "#e5737a"
+# Colours (Cloud / Slate). Pearl glass with restrained ultramarine.
+BG = "#f2f5f8"          # pearl window
+SURFACE = "#e5ebf2"     # input, cards, your messages
+HOVER = "#d9e2ed"
+BORDER = "#a5b3c8"
+TEXT = "#24334a"
+MUTED = "#30445e"
+ACCENT = "#2e4d97"
+ACCENT_HOVER = "#24417e"
+ACCENT_TEXT = "#ffffff"
+SUCCESS = "#195637"
+WARNING = "#63400f"
+ERROR = "#852838"
+CODE_SURFACE = "#e0e7ef"
+SELECTION = "#c9d8ee"
 
 # Fonts
 FONT = ("Segoe UI", 10)

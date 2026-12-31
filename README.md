@@ -85,7 +85,9 @@ for a fresh install. Keep this directory private and out of version control.
 
 ### Appearance and history
 
-The launcher follows Windows animation preferences. Use `python main.py --motion` to enable animations for one launch. The launcher uses transparent areas around the waveform and switches to a solid fallback when needed.
+The launcher follows Windows animation preferences. Its hotkey queue is checked every 250 ms while collapsed and every 100 ms while expanded; if the shortcut cannot register, there is no periodic hotkey check. Use `python main.py --motion` to enable animations for one launch. The launcher uses transparent areas around the waveform and switches to a solid fallback when needed.
+
+The chat keeps a bounded recent view (up to 24,000 text/item indices and 600 lines) for long sessions. When the cap is reached, the conversation is trimmed and a notice is shown. No new disk storage is enabled.
 
 Optional environment settings (restart after changes)
 
@@ -121,3 +123,22 @@ keep Windows and its document viewers updated, and never run Iris as administrat
 ```
 
 The unit suite uses mock launches, mock browser calls and temporary directories; no API key, live network calls or personal files are needed. GitHub Actions runs the suite on Windows and Linux. The actual launcher and Windows hotkey must be exercised on a Windows desktop.
+
+### Accelerated daily-use test
+
+Run the synthetic lifecycle model without Windows launches, real data or Groq calls:
+
+```powershell
+py tools/simulate_daily.py
+py tools/simulate_daily.py --days 4383 --checkpoint-days 2922
+```
+
+The first run covers Jan 2027–Dec 2034 (2,922 dates). The longer run continues
+the same synthetic archive, approval counters and transcript for another 1,461
+dates through Dec 2038. The test uses the real local parser, validator and
+approval model, genuine file operations **only in disposable fixture folders**,
+plus mocked system/app/browser/AI boundaries. It checks declined approvals,
+unsafe paths and changed destinations, offline use, mocked outages, and recent
+history limits. The output includes an estimated timer-callback count under a
+stated awake/expanded assumption; it is **not a CPU or physical-device
+benchmark**. A separate Windows CI test verifies the actual chat widget bounds.

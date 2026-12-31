@@ -11,6 +11,7 @@ from ai.prompt_manager import Conversation
 from ai.offline import offline_plan
 from automation import files, applications
 from core.assistant import Plan
+from core.history import read_saved_excerpt, saved_excerpt
 from ui import dock, icons, connection, legal
 from ui.chat_view import ChatView
 from ui.command_input import CommandInput
@@ -77,8 +78,8 @@ class AssistantWindow:
         self.history = config.APP_FOLDER / "logs" / "chat.txt"
         if config.SAVE_HISTORY:
             try:
-                previous = self.history.read_text(encoding="utf8")
-                self.chat.add_notice(previous[-12000:])
+                previous = read_saved_excerpt(self.history)
+                self.chat.add_notice(previous)
             except FileNotFoundError:
                 pass
             except (OSError, UnicodeError):
@@ -546,7 +547,8 @@ class AssistantWindow:
         if config.SAVE_HISTORY:
             try:
                 self.history.parent.mkdir(exist_ok=True)
-                self.history.write_text(self.chat.text.get("1.0", "end-1c")[-12000:], encoding="utf8")
+                self.history.write_text(saved_excerpt(self.chat.text.get("1.0", "end-1c")),
+                                        encoding="utf8")
             except OSError:
                 self.chat.add_notice("Could not save local history.")
         self.input.set_enabled(True)

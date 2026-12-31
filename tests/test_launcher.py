@@ -152,6 +152,29 @@ class LauncherTests(unittest.TestCase):
                     self.assertEqual(text.cget("state"), "disabled")
                     self.assertIn("Effective: 31 December 2026", text.get("1.0", "end"))
                 dialog.destroy()
+                w.toggle_settings()  # return to the actual chat widget
+                w.chat.clear()
+                from core.history import VISIBLE_INDICES, VISIBLE_LINES
+                for index in range(700):
+                    w.chat.add_result(f"Synthetic result {index:04d}: " + "x" * 100)
+                root.update()
+                count = w.chat.text.count("1.0", "end-1c", "indices")[0]
+                lines = int(w.chat.text.index("end-1c").split(".")[0])
+                self.assertLessEqual(count, VISIBLE_INDICES)
+                self.assertLessEqual(lines, VISIBLE_LINES)
+                self.assertNotIn("Synthetic result 0000", w.chat.text.get("1.0", "end"))
+                self.assertIn("Synthetic result 0699", w.chat.text.get("1.0", "end"))
+                self.assertTrue(w.chat.retention.winfo_ismapped())
+                self.assertLessEqual(w.chat.retention.winfo_width(), w.chat.winfo_width())
+                # A single long result may lose its beginning; it must not
+                # create an image at an invalid Tk text index.
+                w.chat.add_result("z" * (VISIBLE_INDICES + 500))
+                root.update()
+                self.assertLessEqual(w.chat.text.count("1.0", "end-1c", "indices")[0],
+                                     VISIBLE_INDICES)
+                w.chat.clear()
+                root.update()
+                self.assertFalse(w.chat.retention.winfo_ismapped())
                 w.toggle_visibility()
                 root.update()
                 self.assertTrue(w.button.winfo_ismapped())
